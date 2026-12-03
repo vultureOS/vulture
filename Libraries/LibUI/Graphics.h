@@ -77,6 +77,19 @@ enum class Symbol : u8 {
     Clock,
 };
 
+// How heavy a symbol's strokes are, as the system font's weights go: what's beside text is drawn in the text's weight.
+enum class SymbolWeight : u8 {
+    UltraLight,
+    Thin,
+    Light,
+    Regular,
+    Medium,
+    Semibold,
+    Bold,
+    Heavy,
+    Black,
+};
+
 // A control's face: a shape with shadows outside it, a fill, shading inside it.
 // The groups are in the theme: <group>.fill, or .fillTop and .fillBottom; .outer and
 // .inner (lists of top, bottom, side, alpha in fours: rings of black reaching that
@@ -134,6 +147,9 @@ public:
 
     void draw_bezel(Gfx::FloatRect const&, float radius, BezelPaint const&);
     void draw_symbol(Symbol, Gfx::FloatRect const&, Gfx::Color, float weight = 0);
+    // At one of the weights, from Metrics' "symbol" (each a stroke's width on the grid of 16 that symbols are drawn on).
+    // Filled shapes are the same at any weight.
+    void draw_symbol(Symbol, Gfx::FloatRect const&, Gfx::Color, SymbolWeight);
 
 private:
     Gfx::Painter& m_painter;

@@ -2192,12 +2192,16 @@
                 {
                     "feature": "Symbols",
                     "claim": "partial",
-                    "missing": "one weight each, where Sequoia's come in nine; and not as many as it has",
+                    "missing": "50 of them, where Sequoia has thousands, and in one scale",
                     "milestone": "M28",
                     "proof": [
                         {
                             "suite": "test-ui",
-                            "golden": "m15-rulers-about.png"
+                            "golden": "gallery-2x-page7-light.png"
+                        },
+                        {
+                            "suite": "test-ui",
+                            "golden": "gallery-2x-page7-dark.png"
                         }
                     ]
                 },

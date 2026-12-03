@@ -227,7 +227,7 @@ the rows aren't equally large, and the list is what's been thought of so far.
 | Accent colours | ✅ present |  |  |
 | Blur and vibrancy | 🟡 partial | M28 | the values aren't measured |
 | The pointer | 🟡 partial | M28 | Catalina's style, by choice |
-| Symbols | 🟡 partial | M28 | one weight each, where Sequoia's come in nine; and not as many as it has |
+| Symbols | 🟡 partial | M28 | 50 of them, where Sequoia has thousands, and in one scale |
 | Application icons | 🟡 partial | M28 | not a full set: their shape is Apple's published grid, but there's no icon yet for many of what a Mac has |
 | System Settings' sidebar, with its coloured tiles | ✅ present |  |  |
 | Window shadows, measured | — absent | M28 |  |
@@ -632,26 +632,26 @@ the rows aren't equally large, and the list is what's been thought of so far.
 
 | Suite | Result | Commit | Finished |
 |---|---|---|---|
-| `test-boot` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T08:52:38Z |
-| `test-compressor` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T09:34:08Z |
-| `test-debug-boot` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T08:52:57Z |
-| `test-desktop-boot` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T08:52:45Z |
-| `test-disk-log` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T09:46:48Z |
-| `test-hardening` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T08:57:03Z |
-| `test-hardware` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T10:06:29Z |
-| `test-harness` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T09:51:50Z |
-| `test-host` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T08:52:32Z |
-| `test-kernel` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T08:53:07Z |
-| `test-keyboard` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T08:57:50Z |
-| `test-login` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T08:57:19Z |
-| `test-media` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T09:48:46Z |
-| `test-network` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T09:39:54Z |
-| `test-oracle` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T09:47:37Z |
-| `test-panic` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T08:52:51Z |
-| `test-persistence` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T08:57:37Z |
-| `test-raspberry-pi` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T10:12:04Z |
-| `test-sanitized-kernel` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T09:38:50Z |
-| `test-sound` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T08:53:25Z |
-| `test-ui` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T09:33:41Z |
-| `test-userland` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T08:54:57Z |
-| `test-volume` | passed | `17159a6d76e8` (with uncommitted changes) | 2026-12-03T09:49:26Z |
+| `test-boot` | passed | `e5afa92e6023` (with uncommitted changes) | 2026-12-03T11:09:26Z |
+| `test-compressor` | passed | `17159a6d76e8` (not the latest commit, with uncommitted changes) | 2026-12-03T09:34:08Z |
+| `test-debug-boot` | passed | `17159a6d76e8` (not the latest commit, with uncommitted changes) | 2026-12-03T08:52:57Z |
+| `test-desktop-boot` | passed | `17159a6d76e8` (not the latest commit, with uncommitted changes) | 2026-12-03T08:52:45Z |
+| `test-disk-log` | passed | `17159a6d76e8` (not the latest commit, with uncommitted changes) | 2026-12-03T09:46:48Z |
+| `test-hardening` | passed | `17159a6d76e8` (not the latest commit, with uncommitted changes) | 2026-12-03T08:57:03Z |
+| `test-hardware` | passed | `17159a6d76e8` (not the latest commit, with uncommitted changes) | 2026-12-03T10:06:29Z |
+| `test-harness` | passed | `17159a6d76e8` (not the latest commit, with uncommitted changes) | 2026-12-03T09:51:50Z |
+| `test-host` | passed | `e5afa92e6023` (with uncommitted changes) | 2026-12-03T10:51:41Z |
+| `test-kernel` | passed | `e5afa92e6023` (with uncommitted changes) | 2026-12-03T11:09:42Z |
+| `test-keyboard` | passed | `e5afa92e6023` (with uncommitted changes) | 2026-12-03T11:11:41Z |
+| `test-login` | passed | `e5afa92e6023` (with uncommitted changes) | 2026-12-03T11:11:29Z |
+| `test-media` | passed | `17159a6d76e8` (not the latest commit, with uncommitted changes) | 2026-12-03T09:48:46Z |
+| `test-network` | passed | `17159a6d76e8` (not the latest commit, with uncommitted changes) | 2026-12-03T09:39:54Z |
+| `test-oracle` | passed | `17159a6d76e8` (not the latest commit, with uncommitted changes) | 2026-12-03T09:47:37Z |
+| `test-panic` | passed | `e5afa92e6023` (with uncommitted changes) | 2026-12-03T11:09:32Z |
+| `test-persistence` | passed | `17159a6d76e8` (not the latest commit, with uncommitted changes) | 2026-12-03T08:57:37Z |
+| `test-raspberry-pi` | passed | `17159a6d76e8` (not the latest commit, with uncommitted changes) | 2026-12-03T10:12:04Z |
+| `test-sanitized-kernel` | passed | `17159a6d76e8` (not the latest commit, with uncommitted changes) | 2026-12-03T09:38:50Z |
+| `test-sound` | passed | `17159a6d76e8` (not the latest commit, with uncommitted changes) | 2026-12-03T08:53:25Z |
+| `test-ui` | passed | `e5afa92e6023` (with uncommitted changes) | 2026-12-03T11:44:52Z |
+| `test-userland` | passed | `e5afa92e6023` (with uncommitted changes) | 2026-12-03T11:11:13Z |
+| `test-volume` | passed | `17159a6d76e8` (not the latest commit, with uncommitted changes) | 2026-12-03T09:49:26Z |

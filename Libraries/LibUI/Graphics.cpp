@@ -265,6 +265,41 @@ void Graphics::draw_bezel(FloatRect const& rect, float radius, BezelPaint const&
     }
 }
 
+void Graphics::draw_symbol(Symbol symbol, FloatRect const& rect, Color color, SymbolWeight weight)
+{
+    StringView name;
+    switch (weight) {
+    case SymbolWeight::UltraLight:
+        name = "symbol.ultraLight"_sv;
+        break;
+    case SymbolWeight::Thin:
+        name = "symbol.thin"_sv;
+        break;
+    case SymbolWeight::Light:
+        name = "symbol.light"_sv;
+        break;
+    case SymbolWeight::Regular:
+        name = "symbol.regular"_sv;
+        break;
+    case SymbolWeight::Medium:
+        name = "symbol.medium"_sv;
+        break;
+    case SymbolWeight::Semibold:
+        name = "symbol.semibold"_sv;
+        break;
+    case SymbolWeight::Bold:
+        name = "symbol.bold"_sv;
+        break;
+    case SymbolWeight::Heavy:
+        name = "symbol.heavy"_sv;
+        break;
+    case SymbolWeight::Black:
+        name = "symbol.black"_sv;
+        break;
+    }
+    draw_symbol(symbol, rect, color, Appearance::the().metric(name));
+}
+
 void Graphics::draw_symbol(Symbol symbol, FloatRect const& rect, Color color, float weight)
 {
     // Drawn on a grid of 16 by 16 fitted to the rectangle: original shapes, strokes

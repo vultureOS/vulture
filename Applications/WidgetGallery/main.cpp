@@ -16,7 +16,7 @@
 #include <stdio.h>
 #include <string.h>
 
-// All of pranaUI on show. Keys: 1 to 6 for the pages, d for dark and light, m for a
+// All of pranaUI on show. Keys: 1 to 7 for the pages, d for dark and light, m for a
 // menu, s for an alert, p for a popover, o for an open panel, c and f for the color
 // and font panels. With --still nothing moves or blinks, for golden screenshots.
 
@@ -332,6 +332,55 @@ void populate_collections(Page& page)
     collection.select_item(4);
 }
 
+// Symbols: some drawn in strokes, at each weight, as the system font's weights go; then every one there is, at regular.
+class SymbolSheet final : public View {
+public:
+    static constexpr Symbol stroked[] = { Symbol::Checkmark, Symbol::ChevronRight, Symbol::Plus, Symbol::Magnifier, Symbol::Refresh, Symbol::Globe, Symbol::Clock, Symbol::Keyboard };
+    static constexpr SymbolWeight weights[] = { SymbolWeight::UltraLight, SymbolWeight::Thin, SymbolWeight::Light, SymbolWeight::Regular, SymbolWeight::Medium, SymbolWeight::Semibold, SymbolWeight::Bold, SymbolWeight::Heavy, SymbolWeight::Black };
+    static constexpr StringView weight_names[] = { "Ultralight"_sv, "Thin"_sv, "Light"_sv, "Regular"_sv, "Medium"_sv, "Semibold"_sv, "Bold"_sv, "Heavy"_sv, "Black"_sv };
+    static constexpr float column = 72;
+    static constexpr float row = 34;
+    static constexpr float side = 22;
+    static constexpr int every = static_cast<int>(Symbol::Clock) + 1;
+    static constexpr int across = 25;
+
+    [[nodiscard]] FloatSize intrinsic_size() const override
+    {
+        float const rows_of_all = static_cast<float>((every + across - 1) / across);
+        return { column * 9, 20 + row * static_cast<float>(array_size(stroked)) + 24 + rows_of_all * row };
+    }
+    void draw(Graphics& graphics) override
+    {
+        auto const& t = Appearance::the();
+        auto const small = t.named_font("small"_sv);
+        auto const ink = t.color("label"_sv);
+        for (size_t w = 0; w < array_size(weights); ++w) {
+            float const label_width = Appearance::text_width(small, weight_names[w]);
+            graphics.draw_text(weight_names[w], small, { static_cast<float>(w) * column + (column - label_width) / 2, 12 }, t.color("secondaryLabel"_sv));
+        }
+        for (size_t r = 0; r < array_size(stroked); ++r) {
+            for (size_t w = 0; w < array_size(weights); ++w) {
+                FloatRect const box { static_cast<float>(w) * column + (column - side) / 2, 20 + static_cast<float>(r) * row + (row - side) / 2, side, side };
+                graphics.draw_symbol(stroked[r], box, ink, weights[w]);
+            }
+        }
+        float const top = 20 + row * static_cast<float>(array_size(stroked)) + 24;
+        float const spacing = column * 9 / static_cast<float>(across);
+        for (int i = 0; i < every; ++i) {
+            FloatRect const box { static_cast<float>(i % across) * spacing + (spacing - side) / 2, top + static_cast<float>(i / across) * row + (row - side) / 2, side, side };
+            graphics.draw_symbol(static_cast<Symbol>(i), box, ink, SymbolWeight::Regular);
+        }
+    }
+};
+
+void populate_symbols(Page& page)
+{
+    add_row_title(page, "Weights"_sv);
+    (void)page.add<SymbolSheet>();
+    auto& rest = page.add<View>();
+    rest.set_stretch(0, 1);
+}
+
 void populate_containers(Page& page)
 {
     auto& tabs = page.add<TabView>();
@@ -437,6 +486,8 @@ public:
         m_sidebar->add_row("Collections"_sv, Symbol::Folder);
         m_sidebar->add_row("Containers"_sv, Symbol::Sidebar);
         m_sidebar->add_row("Builder"_sv, Symbol::Plus);
+        m_sidebar->add_section("Look"_sv);
+        m_sidebar->add_row("Symbols"_sv, Symbol::ViewIcons);
         m_sidebar->on_select = [this](size_t row) { show_page(row); };
 
         populate_buttons(m_pages->add<Page>());
@@ -445,6 +496,7 @@ public:
         populate_collections(m_pages->add<Page>());
         populate_containers(m_pages->add<Page>());
         m_pages->adopt_child(built_page([this] { show_alert(); }, [this] { show_menu(); }, [this] { show_popover(); }, [this] { show_open_panel(); }));
+        populate_symbols(m_pages->add<Page>());
         for (size_t i = 0; i < m_pages->children().size(); ++i)
             m_pages->children()[i]->set_hidden(true);
         m_pages->set_layout<PagesLayout>();
@@ -480,6 +532,7 @@ public:
         case Key1 + 3:
         case Key1 + 4:
         case Key1 + 5:
+        case Key1 + 6:
             m_sidebar->select_row(event.code - Key1);
             announce();
             return true;

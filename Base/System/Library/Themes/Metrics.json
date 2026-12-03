@@ -5,6 +5,7 @@
     "scroll" : { "pointsPerNotch" : 12, "momentumDecay" : 6, "rubberBandResistance" : 0.55, "rubberBandResponse" : 0.3 },
     "tooltip" : { "delayMilliseconds" : 1000, "padding" : 6, "height" : 19, "radius" : 3 },
     "focus" : { "width" : 3 },
+    "symbol" : { "ultraLight" : 0.6, "thin" : 0.85, "light" : 1.2, "regular" : 1.6, "medium" : 1.85, "semibold" : 2.1, "bold" : 2.45, "heavy" : 2.8, "black" : 3.2 },
     "tracking" : {
         "regular" : { "9" : 0.138, "10" : 0.085, "11" : 0.029, "12" : -0.039, "13" : -0.118, "15" : -0.283, "17" : -0.487, "22" : -0.974, "26" : -1.182 },
         "medium" : { "13" : -0.033 },

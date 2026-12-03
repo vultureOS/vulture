@@ -35,6 +35,9 @@ screenshot page5-light.png
 key 6
 expect gallery: page 6, light
 screenshot page6-light.png
+key 7
+expect gallery: page 7, light
+screenshot page7-light.png
 key 1
 expect gallery: page 1, light
 key m
@@ -79,6 +82,9 @@ screenshot page5-dark.png
 key 6
 expect gallery: page 6, dark
 screenshot page6-dark.png
+key 7
+expect gallery: page 7, dark
+screenshot page7-dark.png
 key 1
 expect gallery: page 1, dark
 key m

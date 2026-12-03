@@ -616,6 +616,8 @@ Added as each milestone finishes. The first roadmap's are in [Roadmap 1](Roadmap
   before the screen had been drawn again without it, so now and then the toolbar was in the picture: `m24-screenshots` came out
   one of two ways, a few hundred pixels apart, in a thumbnail on the desktop. It waits for the screen, as choosing an area or a
   window always had.
+- **Symbols in nine weights.** A symbol's strokes come in the system font's weights, ultralight to black (Metrics' `symbol`,
+  estimated until the VM), and the Widget Gallery has a page of them. Filled shapes are the same at any weight.
 - **Inter takes SF's room.** `measure.m` sets 43 everyday words and pangrams in the system font at each size from 9 to 26
   and at 13 in each weight. Untracked, Inter was 3% narrower at 9 and 9% wider at 22 and 26, where SF turns to its tighter
   Display cut. Tracked by Metrics' `tracking`, fitted to those widths, each total is within 0.01%, and `TestTracking` keeps
