@@ -108,7 +108,7 @@ Sizes are rough estimates of new lines, scaled from the reference figures above.
 | | M26 | [Documents and Search](#m26-documents-and-search) | Done | Have autosave, default apps, Quick View, and fast Search that lasts across reboots | 20k |
 | | M27 | [Files](#m27-files) | Done | Use a real Finder: columns, gallery, tabs, tags, Empty Trash | 12k |
 | | M28 | [The look, measured](#m28-the-look-measured) | Under way: every token says where it came from; measuring waits on a decision | Put it next to a Sequoia Mac with no estimated value left | 8k |
-| **3 Your work** | M29 | [Debug and profile](#m29-debug-and-profile) | | Debug and profile on the machine itself; read crash reports and man pages | 15k |
+| **3 Your work** | M29 | [Debug and profile](#m29-debug-and-profile) | Under way: DWARF and a debugger, vdb | Debug and profile on the machine itself; read crash reports and man pages | 15k |
 | | M30 | [Documents and printing](#m30-documents-and-printing) | | Read and mark up PDFs, Save as PDF, open zip and modern image files | 60k |
 | | M31 | [Everyday apps](#m31-everyday-apps) | | Use Notes, Calendar, Reminders, Contacts, Passwords and rich text | 25k |
 | | M32 | [Network](#m32-network) | | Use IPv6, HTTP/2 and SSH | 20k |
@@ -599,6 +599,23 @@ Added as each milestone finishes. The first roadmap's are in [Roadmap 1](Roadmap
 - **Testing inside a copy of the system.** With a `dd` of its own at last, a test that changes to a copy of the system and runs `dd` ran that one, for the wrong processor, if `PATH` had a relative entry in it. The seal tests then found nothing to catch, and said so as if the kernel had let a tampered file by.
 - **Tests that click by position go stale.** One new row in Settings moved everything under it, and each walkthrough that clicked one of those by coordinates went wrong, as M15 said it would. They go by name now.
 - **What a Mac does that's wrong.** Nine of POSIX's checks and seven of the commands are different on purpose. Each is written down in `Tests/Parity`, with why.
+
+### M29 (so far)
+
+- **DWARF, read.** LibDebug reads what clang writes, DWARF 4 and 5: units, their entries, types, functions and their
+  variables, and line tables. A program's DWARF is kept beside it as a Mac keeps it, in PROGRAM.dSYM (made by
+  `vulture_add_debug_symbols`), so what's installed stays stripped. `/usr/tests/dwarf` reads `/usr/tests/debuggee`'s.
+- **A debugger: `vdb`.** lldb's commands for what it does (run, break, continue, next, bt, frame variable, print), over
+  ptrace. Run on a program that crashes, it says the function, file and line and the variables' values, as M29 asks;
+  `/usr/tests/debugger` drives it at its prompt. Not called `lldb`, as it isn't LLDB.
+- **Where a program was put.** A new ptrace request, `VULTURE_PT_IMAGES`, says how far the program and its dynamic linker
+  were moved from their files' addresses, which is what turns DWARF's addresses into the running program's.
+- **Return addresses are signed.** A backtrace walked into nonsense: on AArch64 a saved return address has a signature in
+  its top bits. `vdb` takes it off, as the kernel's crash reports already did.
+- **A function's first line is its brace's.** clang puts a function's first instruction on the line of its opening brace,
+  not of its name, when the brace has a line of its own, as `llvm-dwarfdump` shows too.
+- **Waiting 30 ms wasn't enough.** `/usr/tests/threads` failed now and then: after SIGCONT, one of four threads hadn't
+  run within 30 ms, as a busy Mac keeps QEMU's processors waiting. It waits up to two seconds for each now.
 
 ### M28 (so far)
 

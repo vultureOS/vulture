@@ -140,6 +140,13 @@ ErrorOr<FlatPtr> Process::sys_ptrace(TrapFrame&, SyscallArguments const& argumen
         TRY(copy_to_user(address, state));
         return 0;
     }
+    case VULTURE_PT_IMAGES: {
+        vulture_ptrace_images images {};
+        images.program_bias = target->m_executable_bias;
+        images.linker_bias = target->m_interpreter_bias;
+        TRY(copy_to_user(address, images));
+        return 0;
+    }
     case VULTURE_PT_SETREGS: {
         auto const state = TRY(copy_from_user<vulture_thread_state>(address));
 #if defined(__aarch64__)

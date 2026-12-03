@@ -10,8 +10,8 @@
       .track { fill: #3d444d; }
     }
   </style>
-  <text x="320" y="24" font-size="24" font-weight="600">60.4%</text>
+  <text x="320" y="24" font-size="24" font-weight="600">60.7%</text>
   <rect class="track" x="0" y="36" width="640" height="12" rx="6"/>
-  <rect class="fill" x="0" y="36" width="387" height="12" rx="6"/>
-  <text class="note" x="320" y="70" font-size="13">of 460 features, by the last test results</text>
+  <rect class="fill" x="0" y="36" width="389" height="12" rx="6"/>
+  <text class="note" x="320" y="70" font-size="13">of 461 features, by the last test results</text>
 </svg>

@@ -14,7 +14,9 @@ set(tests
     copy-on-write
     crypto
     data-volume
+    debugger
     debugging
+    dwarf
     devices
     dynamic
     eventloop
@@ -90,6 +92,13 @@ target_link_libraries(test-windows PRIVATE LibWindow LibImage LibGfx LibIPC LibC
 target_link_libraries(test-toolkit PRIVATE LibUI LibImage)
 target_link_libraries(test-threads PRIVATE LibIPC LibCore)
 target_link_libraries(test-crypto PRIVATE LibCrypto)
+target_link_libraries(test-dwarf PRIVATE LibDebug)
+target_link_libraries(test-debugger PRIVATE LibDebug)
+# What dwarf.cpp, and the debugger, find their way round: unoptimized, with its DWARF in a .dSYM beside it.
+vulture_add_program(test-debuggee SOURCES debuggee.cpp DESTINATION usr/tests)
+set_target_properties(test-debuggee PROPERTIES OUTPUT_NAME debuggee)
+target_compile_options(test-debuggee PRIVATE -O0)
+vulture_add_debug_symbols(test-debuggee usr/tests)
 target_link_libraries(test-privacy PRIVATE LibCrypto)
 target_link_libraries(test-dynamic PRIVATE LibCrypto)
 target_link_libraries(test-hardening PRIVATE LibCrypto)

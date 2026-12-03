@@ -59,6 +59,14 @@ ErrorOr<Image> Image::parse(ReadonlyBytes file)
         if (header.e_shentsize != sizeof(Elf64_Shdr) || !range_fits(file, header.e_shoff, header.e_shnum, sizeof(Elf64_Shdr)) || header.e_shoff % 8 != 0)
             return Error::from_string_literal("ELF: bad section header table");
         Span<Elf64_Shdr const> sections { at_offset<Elf64_Shdr>(file, header.e_shoff), header.e_shnum };
+        // Their names, for finding one by name: only if the table of them is sound.
+        if (header.e_shstrndx < sections.size()) {
+            auto const& names = sections[header.e_shstrndx];
+            if (names.sh_type == SHT_STRTAB && range_fits(file, names.sh_offset, names.sh_size, 1)) {
+                image.m_sections = sections;
+                image.m_section_names = file.slice(names.sh_offset, names.sh_size);
+            }
+        }
         for (auto const& section : sections) {
             if (section.sh_type != SHT_SYMTAB)
                 continue;
@@ -180,6 +188,26 @@ Optional<u64> Image::find_symbol_address(StringView name) const
     for (auto const& symbol : m_symbols) {
         if (symbol.st_name != 0 && symbol_name(symbol) == name)
             return symbol.st_value;
+    }
+    return {};
+}
+
+Optional<ReadonlyBytes> Image::section(StringView name) const
+{
+    constexpr u64 compressed = 0x800; // SHF_COMPRESSED
+    constexpr Elf64_Word no_bits = 8; // SHT_NOBITS: room in memory, nothing in the file
+    for (auto const& section : m_sections) {
+        if (section.sh_name >= m_section_names.size())
+            continue;
+        auto const* start = reinterpret_cast<char const*>(m_section_names.data()) + section.sh_name;
+        size_t length = 0;
+        while (section.sh_name + length < m_section_names.size() && start[length] != 0)
+            ++length;
+        if (StringView(start, length) != name)
+            continue;
+        if (section.sh_type == no_bits || (section.sh_flags & compressed) || !range_fits(m_file, section.sh_offset, section.sh_size, 1))
+            return {};
+        return m_file.slice(section.sh_offset, section.sh_size);
     }
     return {};
 }

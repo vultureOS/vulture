@@ -47,6 +47,19 @@ function(vulture_add_program name)
     endif()
 endfunction()
 
+# vulture_add_debug_symbols(<program> <directory>)
+#
+# The program's DWARF, which what's installed has none of, beside it in <directory> as a Mac keeps it:
+# NAME.dSYM/Contents/Resources/DWARF/NAME, for a debugger and crash reports to read.
+function(vulture_add_debug_symbols program directory)
+    set(bundle ${CMAKE_CURRENT_BINARY_DIR}/installed/$<TARGET_FILE_NAME:${program}>.dSYM)
+    add_custom_command(TARGET ${program} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${bundle}/Contents/Resources/DWARF
+        COMMAND ${CMAKE_OBJCOPY} --only-keep-debug $<TARGET_FILE:${program}> ${bundle}/Contents/Resources/DWARF/$<TARGET_FILE_NAME:${program}>
+        VERBATIM)
+    install(DIRECTORY ${bundle} DESTINATION ${directory})
+endfunction()
+
 # vulture_install_alias(<program> <directory> <name>)
 #
 # Installs <program> a second time, as <directory>/<name>, for programs

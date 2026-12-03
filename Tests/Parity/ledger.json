@@ -4790,8 +4790,28 @@
                     ]
                 },
                 {
+                    "feature": "Debug information beside a program, as a .dSYM",
+                    "claim": "present",
+                    "proof": [
+                        {
+                            "suite": "test-host",
+                            "output": "LibDebug"
+                        },
+                        {
+                            "suite": "test-userland",
+                            "output": "dwarf: PASS"
+                        }
+                    ]
+                },
+                {
                     "feature": "A debugger",
-                    "milestone": "M29"
+                    "claim": "present",
+                    "proof": [
+                        {
+                            "suite": "test-userland",
+                            "output": "debugger: PASS"
+                        }
+                    ]
                 },
                 {
                     "feature": "sample and leaks",

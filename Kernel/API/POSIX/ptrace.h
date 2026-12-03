@@ -20,10 +20,17 @@
 // The address is a struct vulture_thread_state: of the thread that stopped.
 #define VULTURE_PT_GETREGS 33
 #define VULTURE_PT_SETREGS 34
+// The address is a struct vulture_ptrace_images: where the program and its dynamic linker were put (what's added to
+// the addresses in their files), for a debugger to find its way from DWARF to the running program.
+#define VULTURE_PT_IMAGES 35
 
 #define VULTURE_PTRACE_READ 1
 #define VULTURE_PTRACE_WRITE 2
 
+struct vulture_ptrace_images {
+    unsigned long long program_bias;
+    unsigned long long linker_bias;
+};
 struct vulture_ptrace_io {
     unsigned long long operation;
     void* target_address; // In the traced program.

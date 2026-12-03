@@ -49,6 +49,8 @@ public:
 
     // A shared library's name for itself (DT_SONAME), if it has one.
     [[nodiscard]] Optional<StringView> soname() const;
+    // A section's bytes, by name (".debug_info"), if the file has it and it's in the file uncompressed.
+    [[nodiscard]] Optional<ReadonlyBytes> section(StringView name) const;
 
 private:
     Image() = default;
@@ -59,6 +61,8 @@ private:
     Elf64_Ehdr const* m_header { nullptr };
     Span<Elf64_Phdr const> m_program_headers;
     Span<Elf64_Sym const> m_symbols;
+    Span<Elf64_Shdr const> m_sections;
+    ReadonlyBytes m_section_names;
     ReadonlyBytes m_string_table;
 };
 

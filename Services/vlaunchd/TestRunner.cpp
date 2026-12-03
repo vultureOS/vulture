@@ -52,6 +52,8 @@ Test const s_tests[] = {
     { "/usr/tests/bad-pointers", 0, 0 },
     { "/usr/tests/signals", 0, 0 },
     { "/usr/tests/debugging", 0, 0 },
+    { "/usr/tests/dwarf", 0, 0 },
+    { "/usr/tests/debugger", 0, 0 },
     { "/usr/tests/priority", 0, 0 },
     { "/usr/tests/plugins", 0, 0 },
     { "/usr/tests/many-files", 0, 0 },

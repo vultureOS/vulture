@@ -1414,10 +1414,17 @@ void test_stop_and_continue()
         CHECK(before[i] == after[i]);
 
     CHECK(kill(child, SIGCONT) == 0);
-    pause_milliseconds(30);
-    read_all(after);
-    for (int i = 0; i < 4; ++i)
-        CHECK(after[i] > before[i]);
+    // Every one of them runs again: soon, though how soon is the host's to say, as a busy Mac keeps QEMU's processors
+    // waiting now and then (a wait of 30 ms was sometimes too short for one of the four).
+    bool all_ran = false;
+    for (int tries = 0; tries < 200 && !all_ran; ++tries) {
+        pause_milliseconds(10);
+        read_all(after);
+        all_ran = true;
+        for (int i = 0; i < 4; ++i)
+            all_ran = all_ran && after[i] > before[i];
+    }
+    CHECK(all_ran);
 
     // And SIGKILL ends it even while stopped.
     CHECK(kill(child, SIGSTOP) == 0);
