@@ -41,9 +41,13 @@ and does not mean:
   the controls drawn with them. What it does not gate is today's macOS: menu rows
   report 24 pt under both SDKs, so they say nothing of Sequoia, and the 22 pt here
   is from memory, not measured. The same goes for anything else not gated.
-- **Text differs.** Our font is Inter, not SF, so widths differ. Padding is what is
-  carried over; a label's ends are not compared. Bezel labels use Inter Medium, which
-  matched AppKit's weight by eye; SF's letterforms are not reproduced.
+- **Text differs, but takes the same room.** Our font is Inter, not SF, so letterforms
+  differ. Inter is tracked, though (Metrics' `tracking`), so that a run of everyday words
+  is as wide as SF sets it at each size and weight: from +0.14 pt at 9 to −1.18 at 26,
+  where SF turns to its tighter Display cut. `TestTracking` holds the totals within 0.5%
+  of what `measure.m` measured (they're within 0.01%). A single word can still be a little
+  wider or narrower than SF's. Bezel labels use Inter Medium, which matched AppKit's weight
+  by eye.
 - **Not measured:** window shadows and vibrancy (AppKit's frame view renders opaque
   off screen), materials in general, focus rings, the inactive-window look of controls,
   anything in motion. These are estimates, and goldens only say they have not changed.

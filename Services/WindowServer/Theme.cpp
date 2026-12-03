@@ -6,6 +6,7 @@
 
 #include "Theme.h"
 #include <LibJSON/JSON.h>
+#include <LibText/Font.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -74,9 +75,7 @@ ErrorOr<MaterialStyle> material_in(JSON::Value const& object, StringView key)
     return MaterialStyle { TRY(number_in(*material, "blur"_sv)), TRY(number_in(*material, "saturation"_sv)), TRY(color_in(*material, "tint"_sv)) };
 }
 
-}
-
-ErrorOr<Theme> load_theme(StringView path)
+ErrorOr<JSON::Value> read_json(StringView path)
 {
     char terminated[256] = {};
     if (path.length() >= sizeof(terminated))
@@ -94,7 +93,63 @@ ErrorOr<Theme> load_theme(StringView path)
         __builtin_memcpy(bytes.data() + at, chunk, static_cast<size_t>(got));
     }
     close(fd);
-    auto root = TRY(JSON::parse(StringView(reinterpret_cast<char const*>(bytes.data()), bytes.size())));
+    return JSON::parse(StringView(reinterpret_cast<char const*>(bytes.data()), bytes.size()));
+}
+
+// Bold text's tracking at `size`, by the rule the toolkit has (Appearance::tracking_for): regular's at that size, and
+// as much more or less as bold's is at the size it was fitted at.
+float bold_tracking(JSON::Value const& tracking, float size)
+{
+    Vector<float> sizes, trackings;
+    auto const* regular = tracking.get_object("regular"_sv);
+    if (!regular)
+        return 0;
+    for (int at = 1; at <= 96; ++at) {
+        char key[8];
+        int const length = __builtin_snprintf(key, sizeof(key), "%d", at);
+        if (auto value = regular->get_number(StringView(key, static_cast<size_t>(length))); value.has_value()) {
+            sizes.append(static_cast<float>(at));
+            trackings.append(static_cast<float>(value.value()));
+        }
+    }
+    float const base = Text::tracking_at(sizes.span(), trackings.span(), size);
+    auto const* bold = tracking.get_object("bold"_sv);
+    if (!bold)
+        return base;
+    for (size_t i = 0; i < bold->size(); ++i) {
+        auto const fitted_at = bold->key_at(i).to_number<int>();
+        if (!fitted_at.has_value() || !bold->at(i).is_number())
+            continue;
+        float const regular_there = Text::tracking_at(sizes.span(), trackings.span(), static_cast<float>(fitted_at.value()));
+        return base + (static_cast<float>(bold->at(i).as_number()) - regular_there);
+    }
+    return base;
+}
+
+void load_tracking(StringView theme_path, Theme& theme)
+{
+    auto const slash = theme_path.find_last('/');
+    if (!slash.has_value())
+        return;
+    char metrics_path[256];
+    int const length = __builtin_snprintf(metrics_path, sizeof(metrics_path), "%.*s/Metrics.json", static_cast<int>(slash.value()), theme_path.characters_without_null_termination());
+    if (length <= 0 || static_cast<size_t>(length) >= sizeof(metrics_path))
+        return;
+    auto metrics = read_json(StringView(metrics_path, static_cast<size_t>(length)));
+    if (metrics.is_error())
+        return;
+    auto const* tracking = metrics.value().get_object("tracking"_sv);
+    if (!tracking)
+        return;
+    theme.title_tracking = bold_tracking(*tracking, theme.title_font_size);
+    theme.label_tracking = bold_tracking(*tracking, 11);
+}
+
+}
+
+ErrorOr<Theme> load_theme(StringView path)
+{
+    auto root = TRY(read_json(path));
 
     Theme theme;
     auto const* wallpaper = root.get_array("wallpaper"_sv);
@@ -119,6 +174,7 @@ ErrorOr<Theme> load_theme(StringView path)
     theme.title_text = TRY(color_in(*title, "text"_sv));
     theme.title_text_inactive = TRY(color_in(*title, "textInactive"_sv));
     theme.title_font_size = TRY(number_in(*title, "fontSize"_sv));
+    load_tracking(path, theme);
     auto const* lights = TRY(object_in(*window, "trafficLights"_sv));
     theme.traffic_light_diameter = TRY(number_in(*lights, "diameter"_sv));
     theme.traffic_light_spacing = TRY(number_in(*lights, "spacing"_sv));

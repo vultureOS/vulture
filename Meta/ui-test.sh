@@ -26,6 +26,13 @@ while [ $# -gt 0 ]; do
 done
 
 imgdiff="$build_dir/host/Tools/imgdiff/imgdiff"
+# The goldens are of a system with the fonts for other languages and the dictionary in it, which aren't in the
+# repository: without them, what's in Arabic, Chinese or emoji, and what's corrected as it's typed, would differ, and
+# for no fault of anything's.
+if [ ! -s "$build_dir/fonts/NotoSans-Regular.ttf" ] || [ ! -s "$build_dir/fonts/en_US.dic" ]; then
+    echo "ui-test: $build_dir/fonts has no fonts for other languages or no dictionary: run Meta/fetch-fonts.sh --build-dir $build_dir, then build again" >&2
+    exit 1
+fi
 out_dir="$build_dir/ui-test"
 golden_dir="$source_dir/Tests/UI/Golden"
 mkdir -p "$out_dir" "$golden_dir"

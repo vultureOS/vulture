@@ -43,6 +43,10 @@ struct Theme {
     Gfx::Color title_text;
     Gfx::Color title_text_inactive;
     float title_font_size { 0 };
+    // Tracking for the title's font (bold, at its size) and for the small labels (bold, at 11), in points: from
+    // Metrics.json beside the theme, as the toolkit's is, so that a title takes the room it would on a Mac.
+    float title_tracking { 0 };
+    float label_tracking { 0 };
     float traffic_light_diameter { 0 };
     float traffic_light_spacing { 0 };
     float traffic_light_inset { 0 };

@@ -90,6 +90,9 @@ public:
 
     // Text, at the scale of what it is drawn on.
     [[nodiscard]] static Text::Font& font(FontSpec, float scale);
+    // How much tighter or looser than the face's own a font of this size and weight is set, in points, from Metrics'
+    // "tracking" (fitted so that Inter takes the room the system font does on a Mac). Monospaced text has none.
+    [[nodiscard]] float tracking_for(FontSpec) const;
     // In points, as a 2x display would lay it out: the same at every scale.
     [[nodiscard]] static float text_width(FontSpec, StringView text);
     // Where a caret goes for this place in the text, and the place nearest this.

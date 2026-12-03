@@ -560,6 +560,30 @@ static NSDictionary* stated_metrics(void)
         @"Three@13" : @([@"Three" sizeWithAttributes:@{ NSFontAttributeName : body }].width),
     };
 
+    // How wide the system font sets ordinary words, at each size it's used at, and at 13 in each weight: what Inter's
+    // tracking is fitted to, so that what's laid out in it takes the room it would on a Mac.
+    NSArray<NSString*>* words = @[
+        @"The quick brown fox jumps over the lazy dog", @"THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG", @"0123456789",
+        @"Settings", @"Documents", @"Downloads", @"Applications", @"Desktop & Dock", @"Notifications", @"Privacy & Security",
+        @"Keyboard", @"Appearance", @"Accessibility", @"Wallpaper", @"Cancel", @"Save", @"OK", @"Open", @"Close Window",
+        @"Show All", @"Quit", @"File", @"Edit", @"View", @"Window", @"Help", @"Recents", @"Trash", @"Empty Trash",
+        @"Get Info", @"New Folder", @"Move to Trash", @"Search", @"Today", @"Thursday, January 15", @"9:41 AM",
+        @"Terminal", @"Text Editor", @"Calculator", @"Network", @"Sound", @"Displays", @"Users & Groups",
+    ];
+    NSMutableDictionary* widths = [NSMutableDictionary dictionary];
+    void (^measure_words)(NSString*, NSFont*) = ^(NSString* key, NSFont* font) {
+        NSMutableDictionary* one = [NSMutableDictionary dictionary];
+        for (NSString* word in words)
+            one[word] = @([word sizeWithAttributes:@{ NSFontAttributeName : font }].width);
+        widths[key] = one;
+    };
+    for (NSNumber* size in @[ @9, @10, @11, @12, @13, @15, @17, @22, @26 ])
+        measure_words([NSString stringWithFormat:@"%@@regular", size], [NSFont systemFontOfSize:size.doubleValue weight:NSFontWeightRegular]);
+    measure_words(@"13@medium", [NSFont systemFontOfSize:13 weight:NSFontWeightMedium]);
+    measure_words(@"13@semibold", [NSFont systemFontOfSize:13 weight:NSFontWeightSemibold]);
+    measure_words(@"13@bold", [NSFont systemFontOfSize:13 weight:NSFontWeightBold]);
+    m[@"textWidths"] = widths;
+
     m[@"fonts"] = @{
         @"system" : font_of([NSFont systemFontOfSize:NSFont.systemFontSize]),
         @"small" : font_of([NSFont systemFontOfSize:NSFont.smallSystemFontSize]),

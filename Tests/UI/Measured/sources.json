@@ -393,6 +393,13 @@
    ]
   },
   {
+   "source": "fitted",
+   "how": "Inter's tracking, fitted so that its width over the words measure.m set in the system font (appkit.json's textWidths) is the system font's, at each size and weight; TestTracking holds it to within 0.5%.",
+   "tokens": [
+    "Metrics:tracking.*"
+   ]
+  },
+  {
    "source": "estimated",
    "how": "Everything else of the look's sizes and timings, from the menu's rows (AppKit says 24 on macOS 26 under either SDK, so it can't say what Sequoia's are) to the Dock: from memory of Sequoia, to be measured.",
    "tokens": [

@@ -616,6 +616,16 @@ Added as each milestone finishes. The first roadmap's are in [Roadmap 1](Roadmap
   before the screen had been drawn again without it, so now and then the toolbar was in the picture: `m24-screenshots` came out
   one of two ways, a few hundred pixels apart, in a thumbnail on the desktop. It waits for the screen, as choosing an area or a
   window always had.
+- **Inter takes SF's room.** `measure.m` sets 43 everyday words and pangrams in the system font at each size from 9 to 26
+  and at 13 in each weight. Untracked, Inter was 3% narrower at 9 and 9% wider at 22 and 26, where SF turns to its tighter
+  Display cut. Tracked by Metrics' `tracking`, fitted to those widths, each total is within 0.01%, and `TestTracking` keeps
+  it within 0.5%. So what's laid out in text, a button, a menu or a title, is the size it is on a Mac. WindowServer's
+  titles use the same table.
+- **A window's chrome takes the wallpaper's colour.** A run of `measure.m` three weeks later drew the title bar a few
+  levels different: macOS tints windows by the desktop picture. The chrome that's kept is from the run whose picture
+  matched, and only the text widths were taken from the new one.
+- **A build directory made from nothing ran one test with no Python.** `LibDatabase`'s oracle asked for `VULTURE_PYTHON`
+  before `Tests/CMakeLists.txt` looked for it; a build directory that had been configured before had it cached.
 - **The window background isn't `windowBackgroundColor`.** AppKit says `#ececec` in the light, but the window it draws is
   `#f6f6f6` down the middle, which is what ours is: the chrome it drew is what's checked.
 

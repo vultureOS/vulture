@@ -2285,6 +2285,16 @@
             "name": "Text and languages",
             "rows": [
                 {
+                    "feature": "Text takes the room it would in the system font",
+                    "claim": "present",
+                    "proof": [
+                        {
+                            "suite": "test-host",
+                            "output": "LibUI"
+                        }
+                    ]
+                },
+                {
                     "feature": "Latin text, with kerning",
                     "claim": "present",
                     "proof": [

@@ -14,7 +14,8 @@ target_link_libraries(LibUITestSupport PUBLIC LibUI LibImage)
 add_executable(TestLibUI
     TestConstraintSolver.cpp
     TestControls.cpp
-    TestMetrics.cpp)
+    TestMetrics.cpp
+    TestTracking.cpp)
 target_link_libraries(TestLibUI PRIVATE LibTest LibUITestSupport)
 add_test(NAME LibUI COMMAND TestLibUI)
 

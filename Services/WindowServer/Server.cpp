@@ -73,8 +73,10 @@ Server::Server(Core::EventLoop& loop, Screen& screen, Theme& theme, Compositor& 
     , m_title_face(move(title_face))
 {
     m_title_font = adopt_own(*new Text::Font(m_title_face, theme.title_font_size, static_cast<float>(screen.scale()), m_atlas));
+    m_title_font->set_tracking(theme.title_tracking);
     m_compositor.set_overlay_font(m_title_font.ptr());
     m_small_label_font = adopt_own(*new Text::Font(m_title_face, 11.0f, static_cast<float>(screen.scale()), m_atlas));
+    m_small_label_font->set_tracking(theme.label_tracking);
     m_compositor.set_overlay_small_font(m_small_label_font.ptr());
     auto points = screen.main_display().points.size();
     m_pointer = { points.width / 2, points.height / 2 };

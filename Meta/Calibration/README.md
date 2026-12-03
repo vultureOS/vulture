@@ -8,6 +8,8 @@ How the look gets measured, without anything of Apple's going into this reposito
 - To go further takes a real Sequoia: a virtual machine, below. `measure-in-vm.sh` runs the same program there.
 - What a run gives, but for the controls (kept by `summarize.py` in `controls.json`), goes in `Tests/UI/Measured/appkit.json`:
   `Meta/token-sources.py --take measured.json`. The theme's tokens that are said to be measured are checked against it.
+  The window chrome it draws is tinted by the desktop picture, as a Mac's windows are, so its colours are only what
+  they were with the picture of the run that's kept; take a new run's `textWidths` without its chrome if that's changed.
 
 ## A macOS 15 virtual machine
 

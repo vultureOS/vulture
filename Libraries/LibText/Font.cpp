@@ -268,10 +268,26 @@ ShapedRun Font::shape(StringView text) const
         int advance = m_typeface->advance_of(glyphs[i]);
         if (i + 1 < glyphs.size())
             advance += m_typeface->kerning(glyphs[i], glyphs[i + 1]);
-        pen += static_cast<float>(advance) * m_pixels_per_unit;
+        pen += static_cast<float>(advance) * m_pixels_per_unit + m_tracking;
     }
     run.width = pen;
     return run;
+}
+
+float tracking_at(Span<float const> sizes, Span<float const> trackings, float size)
+{
+    size_t const count = min(sizes.size(), trackings.size());
+    if (count == 0)
+        return 0;
+    if (size <= sizes[0])
+        return trackings[0];
+    for (size_t i = 1; i < count; ++i) {
+        if (size <= sizes[i]) {
+            float const along = (size - sizes[i - 1]) / (sizes[i] - sizes[i - 1]);
+            return trackings[i - 1] + (trackings[i] - trackings[i - 1]) * along;
+        }
+    }
+    return trackings[count - 1];
 }
 
 // About twelve degrees.

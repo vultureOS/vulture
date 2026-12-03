@@ -75,6 +75,10 @@ public:
     [[nodiscard]] Typeface const& typeface() const { return *m_typeface; }
     // Slanted, for a font with no italics of its own: which is what a Mac does too.
     void set_oblique(bool oblique) { m_oblique = oblique; }
+    // Room added after each glyph of plain text, in points (less than none to set it tighter): how a face that isn't
+    // the one a layout was made for is brought to take the same room. Joined scripts are left as they're shaped.
+    void set_tracking(float points) { m_tracking = points * m_scale; }
+    [[nodiscard]] float tracking() const { return m_tracking / m_scale; }
     [[nodiscard]] float points() const { return m_points; }
     [[nodiscard]] float scale() const { return m_scale; }
     // Of the typeface, in device pixels.
@@ -119,9 +123,16 @@ private:
     float m_scale;
     float m_pixels_per_unit;
     bool m_oblique { false };
+    // In device pixels.
+    float m_tracking { 0 };
     GlyphAtlas& m_atlas;
     HashMap<u64, Image> m_images;
     HashMap<u64, RefPtr<Gfx::Bitmap>> m_color_bitmaps;
 };
+
+
+// The tracking at `size`, from what it is at some sizes (in increasing order): straight between two of them, and the
+// nearest one's beyond them all. Nothing given is none.
+[[nodiscard]] float tracking_at(Span<float const> sizes, Span<float const> trackings, float size);
 
 }

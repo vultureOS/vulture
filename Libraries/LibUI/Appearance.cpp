@@ -359,6 +359,8 @@ Text::Font& Appearance::font(FontSpec spec, float scale)
     auto& face = face_for(spec);
     auto* font = new Text::Font(*face, spec.size, scale, *s_atlas);
     font->set_oblique(spec.oblique);
+    if (is_loaded())
+        font->set_tracking(the().tracking_for(spec));
     s_fonts.append(CachedFont { spec, scale, font });
     return *font;
 }
@@ -371,6 +373,49 @@ float Appearance::x_of_offset(FontSpec spec, StringView text, size_t offset)
 size_t Appearance::offset_at_x(FontSpec spec, StringView text, float x)
 {
     return font(spec, 2).offset_at_x(text, x * 2);
+}
+
+float Appearance::tracking_for(FontSpec spec) const
+{
+    if (spec.mono)
+        return 0;
+    // The sizes it's been fitted at, in order: whatever "tracking.regular.N" there are.
+    Vector<float> sizes;
+    Vector<float> trackings;
+    for (int size = 1; size <= 96; ++size) {
+        StringBuilder key;
+        key.appendff("tracking.regular.{}", size);
+        if (auto const* found = m_metrics.get(key.view())) {
+            sizes.append(static_cast<float>(size));
+            trackings.append(*found);
+        }
+    }
+    float tracking = Text::tracking_at(sizes.span(), trackings.span(), spec.size);
+    // Heavier than regular: as much more, or less, as it is at the size it was fitted at.
+    StringView weight;
+    switch (spec.weight) {
+    case FontWeight::Regular:
+        return tracking;
+    case FontWeight::Medium:
+        weight = "medium"_sv;
+        break;
+    case FontWeight::SemiBold:
+        weight = "semibold"_sv;
+        break;
+    case FontWeight::Bold:
+        weight = "bold"_sv;
+        break;
+    }
+    for (int size = 1; size <= 96; ++size) {
+        StringBuilder key;
+        key.appendff("tracking.{}.{}", weight, size);
+        auto const* heavier = m_metrics.get(key.view());
+        if (!heavier)
+            continue;
+        float const regular = Text::tracking_at(sizes.span(), trackings.span(), static_cast<float>(size));
+        return tracking + (*heavier - regular);
+    }
+    return tracking;
 }
 
 float Appearance::text_width(FontSpec spec, StringView text)
