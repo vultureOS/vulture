@@ -7,3 +7,7 @@
 add_executable(TestLibDebug TestDebug.cpp)
 target_link_libraries(TestLibDebug PRIVATE LibTest LibDebug LibBase)
 add_test(NAME LibDebug COMMAND TestLibDebug)
+
+add_executable(TestCrashReport TestCrashReport.cpp)
+target_link_libraries(TestCrashReport PRIVATE LibTest LibDebug LibBase)
+add_test(NAME CrashReport COMMAND TestCrashReport)
