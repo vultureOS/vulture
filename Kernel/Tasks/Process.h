@@ -32,6 +32,9 @@ class Socket;
 class TTY;
 using ProcessID = i32;
 
+// The whole program file, in memory, for exec and for crash reports.
+ErrorOr<NonnullRefPtr<KernelBuffer>> read_executable(Inode&);
+
 struct SyscallArguments {
     u64 values[6];
 };
@@ -248,17 +251,20 @@ private:
     WaitQueue m_thread_gone_wait;
     // The thread ending all the others (for exit or exec).
     Atomic<Thread*> m_ending_thread { nullptr };
-    // The program's ELF file, kept for crash reports.
     // Ports (Syscalls/PortCalls.cpp).
     ErrorOr<NonnullOwnPtr<PortMessage>> build_port_message(FlatPtr user_message, bool& move_rights, Vector<int>& sent_fds, Vector<vulture_port_region>& sent_regions);
     void finish_move(bool move_rights, Vector<int> const& sent_fds, Vector<vulture_port_region> const& sent_regions);
     ErrorOr<void> deliver_port_message(Port&, bool nonblocking, FlatPtr user_received);
 
+    // The program's ELF file, kept for crash reports, and where it was put.
     RefPtr<KernelBuffer> m_executable;
     FlatPtr m_executable_bias { 0 };
     // The dynamic linker the program runs with, if any.
     RefPtr<KernelBuffer> m_interpreter;
     FlatPtr m_interpreter_bias { 0 };
+    // Where the two are, for crash reports.
+    String m_executable_path;
+    String m_interpreter_path;
     // The canonical working directory.
     Mutex m_cwd_lock;
     String m_cwd;

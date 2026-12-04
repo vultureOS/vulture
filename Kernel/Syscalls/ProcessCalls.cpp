@@ -57,6 +57,11 @@ ErrorOr<FlatPtr> Process::sys_fork(TrapFrame& frame, SyscallArguments const&)
     auto child = TRY(create(this));
     child->set_name(name());
     child->m_executable = m_executable;
+    child->m_executable_bias = m_executable_bias;
+    child->m_interpreter = m_interpreter;
+    child->m_interpreter_bias = m_interpreter_bias;
+    child->m_executable_path = TRY(String::from_view(m_executable_path.view()));
+    child->m_interpreter_path = TRY(String::from_view(m_interpreter_path.view()));
     child->m_cwd = current_directory();
     child->m_pgid.store(pgid());
     child->m_sid.store(sid());

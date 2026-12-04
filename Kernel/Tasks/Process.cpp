@@ -552,7 +552,7 @@ static ErrorOr<FlatPtr> build_initial_stack(Region& stack, FlatPtr top, Span<Str
 
 // The whole program file, read into memory: the ELF parser and the crash
 // reporter want it in one piece.
-static ErrorOr<NonnullRefPtr<KernelBuffer>> read_executable(Inode& inode)
+ErrorOr<NonnullRefPtr<KernelBuffer>> read_executable(Inode& inode)
 {
     auto metadata = inode.metadata();
     if (metadata.type != InodeType::File)
@@ -685,6 +685,7 @@ ErrorOr<void> Process::exec(StringView path, Span<StringView const> arguments, S
     // which the kernel loads too and starts instead; it loads the libraries.
     RefPtr<KernelBuffer> interpreter;
     Optional<ELF::Image> interpreter_image;
+    String interpreter_location;
     for (auto const& segment : image.program_headers()) {
         if (segment.p_type != ELF::PT_INTERP)
             continue;
@@ -697,6 +698,7 @@ ErrorOr<void> Process::exec(StringView path, Span<StringView const> arguments, S
             return Error::from_errno(ENOEXEC);
         auto resolved_interpreter = TRY(VirtualFileSystem::resolve(interpreter_path, "/"_sv));
         interpreter = TRY(read_executable(*resolved_interpreter.inode));
+        interpreter_location = TRY(String::from_view(resolved_interpreter.path.view()));
         (void)TRY(CodeSigning::check_program(*resolved_interpreter.inode, interpreter->bytes(), interpreter_path));
         auto parsed = ELF::Image::parse(interpreter->bytes());
         if (parsed.is_error())
@@ -764,6 +766,7 @@ ErrorOr<void> Process::exec(StringView path, Span<StringView const> arguments, S
         { AT_SECURE, secure ? 1u : 0u },
     };
     FlatPtr stack_pointer = TRY(build_initial_stack(*stack, stack_top, arguments, environment, path, { auxiliary, array_size(auxiliary) }));
+    auto executable_location = TRY(String::from_view(resolved.path.view()));
 
     // The point of no return: the new program replaces the old one, as the
     // process's only thread.
@@ -804,6 +807,8 @@ ErrorOr<void> Process::exec(StringView path, Span<StringView const> arguments, S
     m_executable_bias = program.bias;
     m_interpreter = interpreter;
     m_interpreter_bias = linker.has_value() ? linker->bias : 0;
+    m_executable_path = move(executable_location);
+    m_interpreter_path = move(interpreter_location);
     if (program_file.permissions & 04000) {
         m_credentials.euid = program_file.uid;
         m_credentials.saved_uid = program_file.uid;
@@ -1478,135 +1483,6 @@ void Process::handle_user_exception(TrapFrame& frame, int signal)
     info.si_code = SI_KERNEL;
     info.si_addr = reinterpret_cast<void*>(frame.program_counter());
     force_signal(signal, info);
-}
-
-static void write_user_symbol(FormatSink& sink, Optional<ELF::Image> const& image, FlatPtr address)
-{
-    Optional<ELF::Symbol> symbol;
-    if (image.has_value())
-        symbol = image->find_symbol(address);
-    if (!symbol.has_value()) {
-        sink.write("??"_sv);
-        return;
-    }
-    if (!ELF::demangle(symbol->name, sink))
-        sink.write(symbol->name);
-    format_to(sink, "+{:#x}", address - symbol->address);
-}
-
-namespace {
-
-// Names the addresses of a crash report: in the program, in the dynamic
-// linker, or in a library mapped from a file (read once for the report),
-// the last two with the library's name, as in "abort+0x14 (libSystem.B.dylib)".
-class CrashSymbolizer {
-public:
-    CrashSymbolizer(AddressSpace& space, RefPtr<KernelBuffer> program, FlatPtr program_bias, RefPtr<KernelBuffer> linker, FlatPtr linker_bias)
-        : m_space(space)
-        , m_program_bias(program_bias)
-        , m_linker_bias(linker_bias)
-    {
-        if (program) {
-            if (auto parsed = ELF::Image::parse(program->bytes()); !parsed.is_error())
-                m_program = parsed.release_value();
-        }
-        if (linker) {
-            if (auto parsed = ELF::Image::parse(linker->bytes()); !parsed.is_error())
-                m_linker = parsed.release_value();
-        }
-    }
-
-    void write(FormatSink& sink, FlatPtr address)
-    {
-        if (m_program.has_value() && m_program->contains_address(address - m_program_bias)) {
-            write_user_symbol(sink, m_program, address - m_program_bias);
-            return;
-        }
-        if (m_linker.has_value() && m_linker->contains_address(address - m_linker_bias)) {
-            write_user_symbol(sink, m_linker, address - m_linker_bias);
-            sink.write(" (dyld)"_sv);
-            return;
-        }
-        auto location = m_space.file_location(address);
-        if (!location.has_value() || !location->file) {
-            sink.write("??"_sv);
-            return;
-        }
-        if (location->file.ptr() != m_library_file.ptr()) {
-            m_library_file = location->file;
-            m_library_bytes = nullptr;
-            m_library = {};
-            if (auto bytes = read_executable(*location->file); !bytes.is_error()) {
-                m_library_bytes = bytes.release_value();
-                if (auto parsed = ELF::Image::parse(m_library_bytes->bytes()); !parsed.is_error())
-                    m_library = parsed.release_value();
-            }
-        }
-        Optional<u64> vaddr = m_library.has_value() ? m_library->address_of_offset(location->offset) : Optional<u64> {};
-        if (!vaddr.has_value()) {
-            sink.write("??"_sv);
-            return;
-        }
-        write_user_symbol(sink, m_library, vaddr.value());
-        if (auto name = m_library->soname(); name.has_value())
-            format_to(sink, " ({})", name.value());
-    }
-
-private:
-    AddressSpace& m_space;
-    Optional<ELF::Image> m_program;
-    FlatPtr m_program_bias;
-    Optional<ELF::Image> m_linker;
-    FlatPtr m_linker_bias;
-    RefPtr<Inode> m_library_file;
-    RefPtr<KernelBuffer> m_library_bytes;
-    Optional<ELF::Image> m_library;
-};
-
-}
-
-void Process::report_crash(TrapFrame const& frame, int signal, vulture_siginfo const& info)
-{
-    FixedStringBuilder<192> reason;
-    if (signal == SIGSEGV || signal == SIGBUS || signal == SIGILL) {
-        // The exception that led here, decoded like a kernel panic's.
-        Arch::describe_exception(reason, frame, 0);
-    } else {
-        format_to(reason, "killed by signal {}", signal);
-    }
-    dmesgln("Process {} ({}) crashed: {}", m_pid, name(), reason.view());
-    if (info.si_addr && (signal == SIGSEGV || signal == SIGBUS))
-        dmesgln("  fault address {:p}", info.si_addr);
-
-    TrapFrame user_view = frame;
-#if defined(__aarch64__)
-    user_view.sp = frame.user_sp;
-#endif
-    FixedStringBuilder<2048> registers;
-    Arch::dump_registers(registers, user_view);
-    kernel_log().write(registers.view());
-
-    CrashSymbolizer symbolizer(*m_address_space, m_executable, m_executable_bias, m_interpreter, m_interpreter_bias);
-    dmesgln("Backtrace:");
-    FixedStringBuilder<256> line;
-    format_to(line, "  #0  {:#018x}  ", frame.program_counter());
-    symbolizer.write(line, frame.program_counter());
-    dmesgln("{}", line.view());
-    FlatPtr frame_pointer = frame.frame_pointer();
-    for (size_t index = 1; index < 32 && frame_pointer; ++index) {
-        auto record = copy_from_user<Arch::StackFrame>(frame_pointer);
-        if (record.is_error() || record.value().return_address == 0)
-            break;
-        // Without the signature, if it is signed.
-        FlatPtr const return_address = record.value().return_address & 0x0000'ffff'ffff'ffff;
-        line.clear();
-        format_to(line, "  #{:<2} {:#018x}  ", index, return_address);
-        symbolizer.write(line, return_address - 4);
-        dmesgln("{}", line.view());
-        if (record.value().previous_frame_pointer <= frame_pointer)
-            break;
-        frame_pointer = record.value().previous_frame_pointer;
-    }
 }
 
 }

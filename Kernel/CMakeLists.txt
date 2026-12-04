@@ -51,6 +51,7 @@ add_executable(Kernel
     Console/Font.cpp
     Console/Framebuffer.cpp
     Console/TextConsole.cpp
+    Debug/CrashReports.cpp
     Debug/DiskLog.cpp
     Debug/KernelLog.cpp
     Debug/Panic.cpp
@@ -128,6 +129,7 @@ add_executable(Kernel
     Syscalls/ThreadCalls.cpp
     Syscalls/TimeCalls.cpp
     Syscalls/VolumeCalls.cpp
+    Tasks/CrashReport.cpp
     Tasks/Process.cpp
     Tasks/Processor.cpp
     Tasks/Scheduler.cpp

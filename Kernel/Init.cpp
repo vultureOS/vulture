@@ -30,6 +30,7 @@
 #include <Kernel/Net/NetworkStack.h>
 #include <Kernel/Devices/Graphics/Graphics.h>
 #include <Kernel/Devices/Input/Input.h>
+#include <Kernel/Debug/CrashReports.h>
 #include <Kernel/Debug/KernelLog.h>
 #include <Kernel/Debug/Panic.h>
 #include <Kernel/Debug/Symbols.h>
@@ -382,6 +383,7 @@ static void start_userland(API::BootInfo const& boot_info, BootArguments const& 
     }
     must("devfs"_sv, VirtualFileSystem::mount(move(devices), "/dev"_sv));
     must("fsevents"_sv, FSEvents::create_device());
+    must("crash reports"_sv, CrashReports::create_device());
     attach_data_volume();
     mount_volumes();
     DiskLog::start();
