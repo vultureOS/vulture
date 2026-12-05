@@ -44,10 +44,22 @@ struct Screen {
 constexpr int answer_attempts = 25;
 constexpr useconds_t answer_interval = 20'000;
 
+// The window server, once it has let go of the last look's connection: it hears that one went a moment after it
+// goes, and until then says EEXIST, as this process is connected already.
+ErrorOr<NonnullOwnPtr<Window::Connection>> connect(Core::EventLoop& loop)
+{
+    for (int attempt = 0;; ++attempt) {
+        auto connection = Window::Connection::connect(loop);
+        if (!connection.is_error() || attempt + 1 == answer_attempts || !connection.error().is_errno() || connection.error().code() != EEXIST)
+            return connection;
+        usleep(answer_interval);
+    }
+}
+
 ErrorOr<Screen> look()
 {
     Core::EventLoop loop;
-    auto connection = TRY(Window::Connection::connect(loop));
+    auto connection = TRY(connect(loop));
     auto request = TRY(connection->server().request_accessibility());
     if (request.error != 0)
         return Error::from_errno(request.error);
