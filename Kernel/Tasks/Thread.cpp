@@ -36,6 +36,13 @@ StringView qos_name(QoS qos)
     return "unknown"_sv;
 }
 
+void Thread::set_name(StringView name)
+{
+    m_name_length = 0;
+    __builtin_memcpy(m_name, name.characters_without_null_termination(), min(name.length(), sizeof(m_name)));
+    m_name_length = min(name.length(), sizeof(m_name));
+}
+
 Thread::Thread(StringView name, ThreadOptions options)
     : m_id(s_next_thread_id.fetch_add(1, MemoryOrder::Relaxed))
     , m_qos(options.qos)

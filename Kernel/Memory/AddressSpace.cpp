@@ -211,11 +211,15 @@ ErrorOr<void> AddressSpace::split_around(FlatPtr address, size_t size)
     for (FlatPtr boundary : boundaries) {
         auto* region = find_region(boundary);
         if (region && region->base() != boundary) {
+            String path;
+            if (!region->m_path.is_empty())
+                path = TRY(String::from_view(region->m_path.view()));
             auto* tail = new (Base::nothrow) Region(boundary, region->end() - boundary, region->protection(), region->name(), region->m_object, region->object_index(boundary));
             if (!tail)
                 return Error::from_errno(ENOMEM);
             if (region->m_file)
                 tail->set_file(*region->m_file, region->m_file_page_delta, region->m_shared, region->m_writer);
+            tail->m_path = move(path);
             tail->m_checked_code = region->m_checked_code;
             tail->m_has_been_writable = region->m_has_been_writable;
             region->m_size = boundary - region->base();
@@ -362,6 +366,26 @@ ErrorOr<Vector<AddressSpace::CoreRegion>> AddressSpace::describe_for_core()
         TRY(regions.try_append({ region.base(), region.size(), region.protection(), !same_as_file && !unreadable }));
     }
     return regions;
+}
+
+ErrorOr<Vector<AddressSpace::CodeMapping>> AddressSpace::describe_code()
+{
+    Vector<CodeMapping> mappings;
+    MutexLocker locker(m_lock);
+    for (auto& region : m_regions) {
+        if (region.m_path.is_empty() || !region.m_file)
+            continue;
+        u64 const offset = region.file_page(region.object_index(region.base())) * page_size;
+        TRY(mappings.try_append({ region.base(), region.end(), offset, TRY(String::from_view(region.m_path.view())) }));
+    }
+    return mappings;
+}
+
+void AddressSpace::name_code(FlatPtr base, String path)
+{
+    MutexLocker locker(m_lock);
+    if (auto* region = find_region(base); region && region->base() == base)
+        region->m_path = move(path);
 }
 
 ErrorOr<void> AddressSpace::check_mapped(FlatPtr address, size_t size)
@@ -710,6 +734,8 @@ ErrorOr<NonnullRefPtr<AddressSpace>> AddressSpace::clone_for_fork()
         if (!copy)
             return Error::from_errno(ENOMEM);
         child->m_regions.append(*copy);
+        if (!region.m_path.is_empty())
+            copy->m_path = TRY(String::from_view(region.m_path.view()));
         copy->m_checked_code = region.m_checked_code;
         copy->m_has_been_writable = region.m_has_been_writable;
         if (region.m_file)

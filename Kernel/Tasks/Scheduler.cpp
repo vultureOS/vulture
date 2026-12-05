@@ -6,6 +6,8 @@
 
 #include <Kernel/Arch/InterruptController.h>
 #include <Kernel/Debug/Panic.h>
+#include <Kernel/Debug/Profiles.h>
+#include <Kernel/Tasks/Process.h>
 #include <Kernel/Tasks/Processor.h>
 #include <Kernel/Arch/UserContext.h>
 #include <Kernel/Tasks/Scheduler.h>
@@ -229,6 +231,8 @@ void Scheduler::switch_to(Processor& processor, Thread& current, Thread& next)
     if (processor.m_time_slice.is_pending())
         processor.m_time_slice.cancel();
     update_time_slice(processor);
+    if (auto* process = next.process(); process && process->is_profiled())
+        Profiles::sample_on_this_processor(*process);
 
     Arch::switch_context(current.m_context, next.m_context);
 

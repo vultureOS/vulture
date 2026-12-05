@@ -100,6 +100,8 @@ public:
 
     [[nodiscard]] u64 id() const { return m_id; }
     [[nodiscard]] StringView name() const { return { m_name, m_name_length }; }
+    // pthread_setname_np: what `sample` and Profiler call it. (Read meanwhile, it may be half of each: it's only a name.)
+    void set_name(StringView);
     // How urgent it is now. Which is what it was asked to be, or more, if something more urgent is waiting for it.
     [[nodiscard]] QoS qos() const { return static_cast<QoS>(m_effective_qos.load(MemoryOrder::Acquire)); }
     [[nodiscard]] QoS base_qos() const { return m_qos; }
@@ -132,6 +134,11 @@ public:
     // Its tracer's asked for one instruction at a time.
     [[nodiscard]] bool is_single_stepping() const { return m_single_stepping.load(); }
     void set_single_stepping(bool on) { m_single_stepping.store(on); }
+    // Profiling (Debug/Profiles.h): the sample timer says it's time this thread said where it is, on its way back to
+    // user mode.
+    void mark_sample_due() { m_sample_due.store(true, MemoryOrder::Relaxed); }
+    [[nodiscard]] bool is_sample_due() const { return m_sample_due.load(MemoryOrder::Relaxed); }
+    [[nodiscard]] bool take_sample_due() { return m_sample_due.exchange(false, MemoryOrder::Relaxed); }
     // A signal interrupted this system call: it may yet be made again.
     void note_syscall_interrupted(u64 number, u64 first_argument)
     {
@@ -234,6 +241,7 @@ private:
     // CPU time used, in counter ticks; and when it last got a processor.
     Atomic<u64> m_cpu_ticks { 0 };
     Atomic<bool> m_single_stepping { false };
+    Atomic<bool> m_sample_due { false };
     // A system call that a signal interrupted, and that may yet be made again: see Syscalls/Dispatch.cpp.
     bool m_syscall_interrupted { false };
     u64 m_interrupted_syscall { 0 };

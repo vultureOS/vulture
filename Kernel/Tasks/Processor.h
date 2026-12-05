@@ -91,6 +91,8 @@ public:
     [[nodiscard]] PhysicalPageCache& page_cache() { return m_page_cache; }
     [[nodiscard]] HeapProcessorCache& heap_cache() { return m_heap_cache; }
     [[nodiscard]] TimerQueue& timer_queue() { return m_timer_queue; }
+    // While a profiled process runs here (Debug/Profiles.h).
+    [[nodiscard]] Timer& sample_timer() { return m_sample_timer; }
     [[nodiscard]] RunQueue& run_queue() { return m_run_queue; }
 
     // Null before the scheduler starts.
@@ -132,6 +134,7 @@ private:
     Thread* m_switching_from { nullptr };
     RunQueue m_run_queue;
     Timer m_time_slice;
+    Timer m_sample_timer;
     bool m_need_reschedule { false };
     Atomic<u8> m_running_rank { 0 };
     Atomic<bool> m_time_slice_armed { false };

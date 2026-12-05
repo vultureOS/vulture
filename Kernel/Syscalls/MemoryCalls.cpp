@@ -83,8 +83,10 @@ ErrorOr<FlatPtr> Process::sys_mmap(TrapFrame&, SyscallArguments const& arguments
     if (protection & PROT_EXEC)
         TRY(CodeSigning::check_mapped_file(*inode));
     auto* region = TRY(m_address_space->map_file(address, length, protection, fixed, *inode, offset, shared, shared && description->is_writable()));
-    if (protection & PROT_EXEC)
+    if (protection & PROT_EXEC) {
         region->set_checked_code();
+        note_code_mapping(region->base(), region->end(), offset, description->path());
+    }
     return region->base();
 }
 

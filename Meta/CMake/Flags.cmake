@@ -31,7 +31,13 @@ vulture_add_cxx_options(
     -fno-rtti
     -nostdinc
     -nostdinc++
-    -fno-omit-frame-pointer)
+    # Every function keeps a frame record, leaves too (AArch64 leaves them out of those by default): a profile, a
+    # crash report and the debugger walk a stack by them, and a leaf's caller isn't lost (Documentation/Profiling.md).
+    -fno-omit-frame-pointer
+    -mno-omit-leaf-frame-pointer)
+# Nor is a frame record put off past a function's first instructions to the paths that need it: a system call's wrapper
+# would otherwise make the call with its caller's frame record, and a waiting thread's stack would lose that caller.
+add_compile_options("SHELL:-mllvm -enable-shrink-wrap=false")
 
 add_compile_definitions(VULTURE_VERSION_STRING="${VULTURE_VERSION}")
 

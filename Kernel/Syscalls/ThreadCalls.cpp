@@ -187,6 +187,21 @@ ErrorOr<FlatPtr> Process::sys_futex(TrapFrame&, SyscallArguments const& argument
     return 0;
 }
 
+// set_thread_name(name, length): the calling thread's, as pthread_setname_np gives it. At most 31 bytes are kept.
+ErrorOr<FlatPtr> Process::sys_set_thread_name(TrapFrame&, SyscallArguments const& arguments)
+{
+    constexpr size_t longest = 31;
+    FlatPtr const name = arguments.values[0];
+    size_t const length = arguments.values[1];
+    if (length > longest)
+        return Error::from_errno(ENAMETOOLONG);
+    char text[longest] {};
+    if (length)
+        TRY(copy_from_user(text, name, length));
+    Thread::current().set_name({ text, length });
+    return 0;
+}
+
 ErrorOr<FlatPtr> Process::sys_thread_create(TrapFrame&, SyscallArguments const& arguments)
 {
     auto parameters = TRY(copy_from_user<vulture_thread_parameters>(arguments.values[0]));

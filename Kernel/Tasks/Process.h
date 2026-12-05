@@ -24,6 +24,7 @@
 namespace Kernel {
 
 class Port;
+class Profile;
 struct PortMessage;
 namespace Net {
 class Socket;
@@ -123,6 +124,19 @@ public:
     void add_thread(Thread&);
     // Its thread with this ID, if that's still running.
     [[nodiscard]] RefPtr<Thread> thread_with_id(u64);
+    // References to as many of its threads as fit: how many.
+    size_t snapshot_threads(Span<RefPtr<Thread>>);
+
+    // May this process look inside `target` (its memory, its threads): its own, unless the target has more rights
+    // than whoever started it or has said no one may, or this is sandboxed; root, anything. For ptrace and profiles.
+    [[nodiscard]] bool may_examine(Process const& target) const;
+
+    // Profiling (Debug/Profiles.h): one profile at a time, from start_profile until it's stopped or the process ends.
+    [[nodiscard]] bool is_profiled() const { return m_profiled.load(MemoryOrder::Relaxed); }
+    [[nodiscard]] u64 profile_interval() const { return m_profile_interval.load(MemoryOrder::Relaxed); }
+    [[nodiscard]] RefPtr<Profile> profile();
+    ErrorOr<void> start_profile(Profile&);
+    void stop_profile(Profile const&);
 
     // System calls (see Kernel/API/Syscalls.def).
 #define SYSCALL(name, arguments) ErrorOr<FlatPtr> sys_##name(TrapFrame&, SyscallArguments const&);
@@ -265,6 +279,15 @@ private:
     // Where the two are, for crash reports.
     String m_executable_path;
     String m_interpreter_path;
+    // Profiling: what it's said so far goes to whoever is reading the profile.
+    void record_profile_start(Profile&);
+    void finish_profile(int status);
+    // sys_mmap: code from the file at `path` is at [base, end).
+    void note_code_mapping(FlatPtr base, FlatPtr end, u64 offset, StringView path);
+    mutable SpinLock m_profile_lock;
+    RefPtr<Profile> m_profile;
+    Atomic<bool> m_profiled { false };
+    Atomic<u64> m_profile_interval { 0 };
     // The canonical working directory.
     Mutex m_cwd_lock;
     String m_cwd;

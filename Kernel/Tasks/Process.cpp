@@ -9,12 +9,14 @@
 #include <Kernel/API/POSIX/auxv.h>
 #include <Kernel/API/POSIX/errno.h>
 #include <Kernel/API/POSIX/memory.h>
+#include <Kernel/API/POSIX/profile.h>
 #include <Kernel/API/POSIX/sysctl.h>
 #include <Kernel/API/POSIX/wait.h>
 #include <Kernel/Arch/CPU.h>
 #include <Kernel/Arch/MemoryLayout.h>
 #include <Kernel/Arch/UserContext.h>
 #include <Kernel/Debug/KernelLog.h>
+#include <Kernel/Debug/Profiles.h>
 #include <Kernel/Debug/Panic.h>
 #include <Kernel/FileSystem/VirtualFileSystem.h>
 #include <Kernel/Memory/MemoryManager.h>
@@ -809,6 +811,9 @@ ErrorOr<void> Process::exec(StringView path, Span<StringView const> arguments, S
     m_interpreter_bias = linker.has_value() ? linker->bias : 0;
     m_executable_path = move(executable_location);
     m_interpreter_path = move(interpreter_location);
+    // A profile goes on through exec: it's the same process, running something else.
+    if (auto profile = this->profile())
+        record_profile_start(*profile);
     if (program_file.permissions & 04000) {
         m_credentials.euid = program_file.uid;
         m_credentials.saved_uid = program_file.uid;
@@ -819,6 +824,8 @@ ErrorOr<void> Process::exec(StringView path, Span<StringView const> arguments, S
     }
     auto slash = path.find_last('/');
     set_name(slash.has_value() ? path.substring_view(slash.value() + 1) : path);
+    // Its one thread is the new program's too, not what it was forked from.
+    Thread::current().set_name(name());
     {
         SpinLockGuard guard(m_signal_lock);
         for (auto& action : m_signal_actions) {
@@ -858,6 +865,7 @@ void Process::terminate(int status)
     }
     if (m_tracer_pid.load())
         detach_from_tracer(0);
+    finish_profile(status);
     close_all_files();
     m_address_space->remove_all_regions();
     lose_controlling_terminal();
@@ -969,7 +977,7 @@ bool Process::has_deliverable_signal() const
 bool Process::has_work_before_user() const
 {
     auto const& thread = Thread::current();
-    return has_deliverable_signal() || m_stopped.load() || (thread.cancellation_is_due() && m_cancel_handler.load());
+    return has_deliverable_signal() || m_stopped.load() || (thread.cancellation_is_due() && m_cancel_handler.load()) || thread.is_sample_due();
 }
 
 void Process::enter_cancel_handler(TrapFrame& frame)
@@ -998,6 +1006,11 @@ void Process::do_work_before_user(TrapFrame& frame)
     auto& thread = Thread::current();
     if (must_end(thread))
         exit_current_thread();
+    // Where it is, for a profile, before a signal takes it anywhere else.
+    if (thread.take_sample_due()) {
+        if (auto profile = this->profile(); profile && profile->wants(PROFILE_EVENT_SAMPLES))
+            profile->record_running_thread(thread, frame);
+    }
     u64 pending = m_pending_signals.load() | thread.m_pending_signals.load();
     if (m_stopped.load() && !(pending & bit(SIGKILL))) {
         wait_while_stopped(thread);

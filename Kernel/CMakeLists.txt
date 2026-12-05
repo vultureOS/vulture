@@ -52,6 +52,7 @@ add_executable(Kernel
     Console/Framebuffer.cpp
     Console/TextConsole.cpp
     Debug/CrashReports.cpp
+    Debug/Profiles.cpp
     Debug/DiskLog.cpp
     Debug/KernelLog.cpp
     Debug/Panic.cpp
@@ -131,6 +132,7 @@ add_executable(Kernel
     Syscalls/VolumeCalls.cpp
     Tasks/CrashReport.cpp
     Tasks/Process.cpp
+    Tasks/ProcessProfile.cpp
     Tasks/Processor.cpp
     Tasks/Scheduler.cpp
     Tasks/Thread.cpp

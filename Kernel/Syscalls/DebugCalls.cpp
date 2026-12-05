@@ -62,11 +62,7 @@ ErrorOr<FlatPtr> Process::sys_ptrace(TrapFrame&, SyscallArguments const& argumen
     if (request == PT_ATTACH) {
         if (target.ptr() == this || pid == 1)
             return Error::from_errno(EINVAL);
-        if (target->m_deny_attach.load())
-            return Error::from_errno(EPERM);
-        auto const& theirs = target->credentials();
-        // Its own, unless it's root; and nothing that has more rights than whoever started it.
-        if (!m_credentials.is_superuser() && (m_credentials.euid != theirs.euid || theirs.uid != theirs.euid || theirs.gid != theirs.egid))
+        if (!may_examine(*target))
             return Error::from_errno(EPERM);
         {
             SpinLockGuard guard(process_tree_lock());

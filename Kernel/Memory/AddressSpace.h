@@ -13,6 +13,7 @@
 #include <LibBase/Optional.h>
 #include <LibBase/OwnPtr.h>
 #include <LibBase/RefPtr.h>
+#include <LibBase/String.h>
 #include <LibBase/Vector.h>
 
 namespace Kernel {
@@ -50,6 +51,8 @@ public:
     [[nodiscard]] bool is_checked_code() const { return m_checked_code; }
     [[nodiscard]] bool has_been_writable() const { return m_has_been_writable; }
     [[nodiscard]] u64 file_page(size_t object_index) const { return static_cast<u64>(static_cast<i64>(object_index) + m_file_page_delta); }
+    // Code mapped from a file by its path (sys_mmap): what a profile names a library by.
+    [[nodiscard]] StringView path() const { return m_path.view(); }
 
 private:
     friend class AddressSpace;
@@ -67,6 +70,7 @@ private:
     bool m_checked_code { false };
     bool m_has_been_writable { false };
     bool m_writer { false }; // Counted with the file as a shared writer.
+    String m_path;
     IntrusiveListNode m_list_node;
 };
 
@@ -121,6 +125,17 @@ public:
         bool has_contents;
     };
     ErrorOr<Vector<CoreRegion>> describe_for_core();
+    // Code mapped from a file, by the file's path: for a profile (Debug/Profiles.h). [base, end) is the file from
+    // `offset` on.
+    struct CodeMapping {
+        FlatPtr base;
+        FlatPtr end;
+        u64 offset;
+        String path;
+    };
+    ErrorOr<Vector<CodeMapping>> describe_code();
+    // The region that starts at `base` is code from the file at `path`.
+    void name_code(FlatPtr base, String path);
     // ENOMEM if any of it isn't mapped.
     ErrorOr<void> check_mapped(FlatPtr address, size_t size);
     // Is there a mapping of a file on this filesystem? (For unmounting.)
