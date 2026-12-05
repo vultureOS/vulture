@@ -470,9 +470,13 @@ int pthread_threadid_np(pthread_t thread, __UINT64_TYPE__* id)
 
 int pthread_setname_np(char const* name)
 {
-    if (strlen(name) >= sizeof(self()->name))
+    // What the kernel keeps of it, for `sample` and Profiler.
+    constexpr size_t kept_by_kernel = 31;
+    size_t const length = strlen(name);
+    if (length >= sizeof(self()->name))
         return ENAMETOOLONG;
     strcpy(self()->name, name);
+    (void)System::syscall(Syscall::set_thread_name, reinterpret_cast<unsigned long>(name), length < kept_by_kernel ? length : kept_by_kernel);
     return 0;
 }
 

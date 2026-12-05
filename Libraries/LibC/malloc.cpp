@@ -5,11 +5,14 @@
  */
 
 #include "Lock.h"
+#include <Kernel/API/POSIX/profile.h>
+#include <LibSystem/Syscall.h>
 #include <errno.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/mman.h>
 
 // Small blocks (up to 16 KiB with their header) come from size classes
@@ -17,6 +20,10 @@
 // Every block starts with a 16-byte header, which keeps payloads 16-byte
 // aligned and lets free() catch bad and double frees. One lock guards the
 // free lists.
+//
+// With MallocStackLogging in its environment, as on a Mac, each block that's handed out or freed is told to the
+// process's profile, if it has one that wants allocations (Documentation/Profiling.md): where it was asked for, for
+// Profiler's Allocations.
 
 namespace {
 
@@ -36,6 +43,19 @@ struct Header {
 };
 
 static_assert(sizeof(Header) == header_size);
+
+bool s_logging_stacks = false;
+
+void tell_profile(unsigned kind, void* pointer, size_t size)
+{
+    (void)System::syscall(System::Syscall::profile_event, kind, reinterpret_cast<unsigned long>(pointer), 0, 0, size);
+}
+
+// "0" and "NO" are as good as not saying.
+bool says_yes(char const* value)
+{
+    return *value && strcmp(value, "0") != 0 && strcasecmp(value, "NO") != 0;
+}
 
 struct FreeBlock {
     Header header;
@@ -78,7 +98,16 @@ bool refill(size_t size_class)
 
 extern "C" {
 
-void* malloc(size_t size)
+void __malloc_initialize(char** envp)
+{
+    static char const name[] = "MallocStackLogging=";
+    for (char** variable = envp; variable && *variable; ++variable) {
+        if (strncmp(*variable, name, sizeof(name) - 1) == 0)
+            s_logging_stacks = says_yes(*variable + sizeof(name) - 1);
+    }
+}
+
+static void* allocate(size_t size)
 {
     if (size == 0)
         size = 1;
@@ -112,10 +141,20 @@ void* malloc(size_t size)
     return reinterpret_cast<char*>(block) + header_size;
 }
 
+void* malloc(size_t size)
+{
+    void* pointer = allocate(size);
+    if (pointer && s_logging_stacks)
+        tell_profile(PROFILE_EVENT_KIND_ALLOCATION, pointer, size);
+    return pointer;
+}
+
 void free(void* pointer)
 {
     if (!pointer)
         return;
+    if (s_logging_stacks)
+        tell_profile(PROFILE_EVENT_KIND_FREE, pointer, 0);
     auto* header = reinterpret_cast<Header*>(static_cast<char*>(pointer) - header_size);
     if (header->magic == free_magic)
         corrupted("double free", pointer);

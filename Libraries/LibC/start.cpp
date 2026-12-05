@@ -36,6 +36,7 @@ char** environ;
 
 void __stdio_flush_all();
 void __pthread_initialize();
+void __malloc_initialize(char** envp);
 void __libc_run_thread_exit_handlers();
 
 int* __error(void)
@@ -165,6 +166,7 @@ extern "C" void __libc_initialize(int argc, char** argv, char** envp)
 {
     __pthread_initialize();
     environ = envp;
+    __malloc_initialize(envp);
     if (argc > 0 && argv && argv[0])
         setprogname(argv[0]);
 }
