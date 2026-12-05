@@ -1,2 +1,6 @@
-# Reads the log, which comes from logd.
+# Reads the log, which comes from logd, and the reports in ~/Library/Logs and /Library/Logs; asks configd what
+# the Mac's called.
 include application
+read ${HOME}/Library/Logs
+read /Library/Logs
+service com.vulture.SystemConfiguration.configd
