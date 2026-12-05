@@ -322,9 +322,12 @@ int run_client()
             && strstr(shown, "configd: [com.vulture.SystemConfiguration:configd] Starting")
             && strstr(shown, "\n--------------------------------------------------------------------------------------------------------------------\nLog      - Default: "));
     shown = run("log show --process notifyd");
-    report("log show --process", strstr(shown, "Skipping info and debug messages, pass --info and/or --debug to include.\n")
-            && strstr(shown, "Filtering the log data using \"process == \"notifyd\"\"\n") && strstr(shown, "notifyd: [com.vulture.notifyd:server] Starting")
-            && !strstr(shown, "configd:"));
+    bool const filtered = strstr(shown, "Skipping info and debug messages, pass --info and/or --debug to include.\n")
+        && strstr(shown, "Filtering the log data using \"process == \"notifyd\"\"\n") && strstr(shown, "notifyd: [com.vulture.notifyd:server] Starting")
+        && !strstr(shown, "configd:");
+    report("log show --process", filtered);
+    if (!filtered)
+        printf("log show --process notifyd:\n%s\n", shown);
     printf("done\n");
     return 0;
 }
