@@ -1,0 +1,10 @@
+.\" Copyright (c) 2022-2026, Krisna Pranav
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.\" Made by Meta/make-man-pages.py from what its source says of it: change it as you like, and it will be kept.
+.TH NOTIFYD 8 "December 2026" "vultureOS" "System Manager's Manual"
+.SH NAME
+notifyd \- notifications by name (com.vulture.notifyd), for notify(3)
+.SH SYNOPSIS
+notifyd
+.SH DESCRIPTION
+notifications by name (com.vulture.notifyd), for notify(3). A post reaches every registration for the name: a message to a port, or the registration's token written to a pipe. Each name also has a state (a 64-bit value) and the number of times it was posted, which notify_check compares.

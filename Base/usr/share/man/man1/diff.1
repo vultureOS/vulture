@@ -1,0 +1,10 @@
+.\" Copyright (c) 2022-2026, Krisna Pranav
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.\" Made by Meta/make-man-pages.py from what its source says of it: change it as you like, and it will be kept.
+.TH DIFF 1 "December 2026" "vultureOS" "General Commands Manual"
+.SH NAME
+diff \- exit status 0 if they're the same, 1 if not, 2 for trouble
+.SH SYNOPSIS
+diff [-cqrNu] [-U lines] file1 file2
+.SH DESCRIPTION
+exit status 0 if they're the same, 1 if not, 2 for trouble. The default format is ed-like, as POSIX has it; -u is unified. Finding the shortest edit is Myers's algorithm (1986).

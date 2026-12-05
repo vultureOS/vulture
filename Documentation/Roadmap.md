@@ -610,6 +610,11 @@ Added as each milestone finishes. The first roadmap's are in [Roadmap 1](Roadmap
   `/usr/tests/debugger` drives it at its prompt. Not called `lldb`, as it isn't LLDB.
 - **Where a program was put.** A new ptrace request, `VULTURE_PT_IMAGES`, says how far the program and its dynamic linker
   were moved from their files' addresses, which is what turns DWARF's addresses into the running program's.
+- **A page for every command.** 141 commands, and there was one page, `launchctl`'s. `Meta/make-man-pages.py` makes the
+  rest from what each program's source says of itself, the comment that starts it and the usage it prints (man1 for /bin
+  and /usr/bin, man8 for /sbin and /usr/sbin), keeps any page that's there, and with `--check`, one of the host tests,
+  fails if a command has none. Another name for a program (`egrep`, `sh`) is a `.so` of its page, which `man` follows
+  now. Most pages are short so far: written out in full, one at a time, they're kept.
 - **Return addresses are signed.** A backtrace walked into nonsense: on AArch64 a saved return address has a signature in
   its top bits. `vdb` takes it off, as the kernel's crash reports already did.
 - **A function's first line is its brace's.** clang puts a function's first instruction on the line of its opening brace,

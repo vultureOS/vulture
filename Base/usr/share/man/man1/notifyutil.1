@@ -1,0 +1,10 @@
+.\" Copyright (c) 2022-2026, Krisna Pranav
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.\" Made by Meta/make-man-pages.py from what its source says of it: change it as you like, and it will be kept.
+.TH NOTIFYUTIL 1 "December 2026" "vultureOS" "General Commands Manual"
+.SH NAME
+notifyutil \- posts, watches, gets and sets notifications (notify(3))
+.SH SYNOPSIS
+notifyutil [-q] [-v] [-z msec] [command ...]
+.SH DESCRIPTION
+posts, watches, gets and sets notifications (notify(3)). Commands run in order: -p key       post a notification for key -w key       register for key and report notifications -# key       (# a number, as -1) register for key and report # notifications -g key       get the state value for key -s key val   set the state value for key -port / -file   how later registrations are told (a port, the default; a pipe)

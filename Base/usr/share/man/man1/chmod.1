@@ -1,0 +1,10 @@
+.\" Copyright (c) 2022-2026, Krisna Pranav
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.\" Made by Meta/make-man-pages.py from what its source says of it: change it as you like, and it will be kept.
+.TH CHMOD 1 "December 2026" "vultureOS" "General Commands Manual"
+.SH NAME
+chmod \- octal (755) or symbolic (u+x,go-w,a=r,+X)
+.SH SYNOPSIS
+chmod [-Rv] mode file ...
+.SH DESCRIPTION
+octal (755) or symbolic (u+x,go-w,a=r,+X); and the access control list, as on a Mac: +a "who allow|deny what", +a# N "..." to put it at that place, -a "..." to take that away, -a# N, =a# N "...", -N for none.

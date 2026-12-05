@@ -43,4 +43,6 @@ if(VULTURE_PYTHON)
     add_test(NAME Parity COMMAND ${VULTURE_PYTHON} -I ${VULTURE_SOURCE_ROOT}/Tests/Parity/test_parity.py)
     # Where each of the look's tokens came from, and that what was measured still is (M28).
     add_test(NAME TokenSources COMMAND ${VULTURE_PYTHON} -I ${VULTURE_SOURCE_ROOT}/Meta/token-sources.py)
+    # Every command the system installs has a manual page (M29).
+    add_test(NAME ManPages COMMAND ${VULTURE_PYTHON} -I ${VULTURE_SOURCE_ROOT}/Meta/make-man-pages.py --check)
 endif()

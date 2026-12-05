@@ -1,0 +1,10 @@
+.\" Copyright (c) 2022-2026, Krisna Pranav
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.\" Made by Meta/make-man-pages.py from what its source says of it: change it as you like, and it will be kept.
+.TH SCUTIL 8 "December 2026" "vultureOS" "System Manager's Manual"
+.SH NAME
+scutil \- the machine's names, from configd
+.SH SYNOPSIS
+scutil --get pref
+.SH DESCRIPTION
+the machine's names, from configd. scutil --get ComputerName | LocalHostName | HostName scutil --set ComputerName | LocalHostName | HostName [newval] --set without a value reads one line from standard input; an empty HostName removes it.

@@ -1,0 +1,10 @@
+.\" Copyright (c) 2022-2026, Krisna Pranav
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.\" Made by Meta/make-man-pages.py from what its source says of it: change it as you like, and it will be kept.
+.TH LOGIN 1 "December 2026" "vultureOS" "General Commands Manual"
+.SH NAME
+login \- asks for a name and password, then starts the user's shell in their home, as BSD login does: "Last login: ..." and /etc/motd first (unless ~/.hushlogin exists), the home made at the first login, the terminal given to the user
+.SH SYNOPSIS
+login [-fp] [-h hostname] [username]
+.SH DESCRIPTION
+asks for a name and password, then starts the user's shell in their home, as BSD login does: "Last login: ..." and /etc/motd first (unless ~/.hushlogin exists), the home made at the first login, the terminal given to the user. -f  no password (only root may say so: getty, vlaunchd) -p  keep the environment (TERM is kept regardless)

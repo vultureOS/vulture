@@ -1,0 +1,14 @@
+.\" Copyright (c) 2022-2026, Krisna Pranav
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.\" Made by Meta/make-man-pages.py from what its source says of it: change it as you like, and it will be kept.
+.TH AX 1 "December 2026" "vultureOS" "General Commands Manual"
+.SH NAME
+ax \- what's on the screen, in words, as the applications say it is
+.SH SYNOPSIS
+ax
+.br
+ax find ROLE LABEL
+.br
+ax --serve
+.SH DESCRIPTION
+what's on the screen, in words, as the applications say it is. Only root may ask. ax                         every window, front to back, and what's in it ax find ROLE LABEL         where the first such thing is (ROLE may be "*"), or a failure status if there's none ax --serve                 for tests: answers one request a line, on standard input and output A test on the host talks to --serve over the serial console, so it can find things by what they say rather than where they are, and check what they are saying. It then presses them with the real pointer: this only ever looks. @ax ID find ROLE LABEL     @ax ID found X Y WIDTH HEIGHT SCREEN_WIDTH SCREEN_HEIGHT ENABLED FOCUSED VALUE (points on the screen; ENABLED and FOCUSED are 0 or 1), or @ax ID none @ax ID dump                @ax ID tree LINE for each line of what "ax" prints, then @ax ID end Anything else on the line is left alone: the console has the kernel's and everyone else's messages on it too.

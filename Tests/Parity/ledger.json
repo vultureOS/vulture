@@ -4827,7 +4827,14 @@
                 },
                 {
                     "feature": "Man pages",
-                    "milestone": "M29"
+                    "claim": "partial",
+                    "missing": "most are short: made from what each program's source says of itself, to be written out in full",
+                    "proof": [
+                        {
+                            "suite": "test-host",
+                            "output": "ManPages"
+                        }
+                    ]
                 },
                 {
                     "feature": "Ports",

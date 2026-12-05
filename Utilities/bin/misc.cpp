@@ -21,9 +21,12 @@
 
 namespace {
 
+// true: does nothing, successfully.
 int tool_true(int, char**) { return 0; }
+// false: does nothing, unsuccessfully.
 int tool_false(int, char**) { return 1; }
 
+// pwd [-L | -P]: the working directory's path.
 int tool_pwd(int argc, char** argv)
 {
     bool logical = !(argc > 1 && strcmp(argv[1], "-P") == 0);
@@ -42,6 +45,7 @@ int tool_pwd(int argc, char** argv)
     return 0;
 }
 
+// echo [-n] [string ...]: its arguments, with spaces between them and a newline after (not with -n).
 int tool_echo(int argc, char** argv)
 {
     bool newline = true;
@@ -57,6 +61,7 @@ int tool_echo(int argc, char** argv)
     return 0;
 }
 
+// basename string [suffix]: the last part of a path, without the suffix if it ends with it.
 int tool_basename(int argc, char** argv)
 {
     if (argc < 2) {
@@ -73,6 +78,7 @@ int tool_basename(int argc, char** argv)
     return 0;
 }
 
+// dirname path: all but the last part of a path.
 int tool_dirname(int argc, char** argv)
 {
     if (argc < 2) {
@@ -83,6 +89,7 @@ int tool_dirname(int argc, char** argv)
     return 0;
 }
 
+// readlink [-f] file: what a symbolic link points to (with -f, the whole path with every link followed).
 int tool_readlink(int argc, char** argv)
 {
     bool canonical = argc > 2 && strcmp(argv[1], "-f") == 0;
@@ -106,6 +113,7 @@ int tool_readlink(int argc, char** argv)
     return 0;
 }
 
+// realpath [path ...]: each path made absolute, with every symbolic link followed and no "." or "..".
 int tool_realpath(int argc, char** argv)
 {
     int status = 0;
@@ -124,6 +132,7 @@ int tool_realpath(int argc, char** argv)
     return status;
 }
 
+// mktemp [-d] [-t prefix] [template]: makes a file (or, with -d, a directory) with a name no one else has, and says it.
 int tool_mktemp(int argc, char** argv)
 {
     bool directory = false, dry_run = false;
@@ -162,18 +171,21 @@ int tool_mktemp(int argc, char** argv)
     return 0;
 }
 
+// sync: writes out whatever is waiting to be written to the disks.
 int tool_sync(int, char**)
 {
     sync();
     return 0;
 }
 
+// clear: clears the terminal's screen.
 int tool_clear(int, char**)
 {
     printf("\x1b[H\x1b[2J");
     return 0;
 }
 
+// tty [-s]: the name of the terminal on standard input.
 int tool_tty(int argc, char** argv)
 {
     bool silent = argc > 1 && strcmp(argv[1], "-s") == 0;
@@ -183,12 +195,14 @@ int tool_tty(int argc, char** argv)
     return name ? 0 : 1;
 }
 
+// nproc: how many processors there are.
 int tool_nproc(int, char**)
 {
     printf("%ld\n", sysconf(_SC_NPROCESSORS_ONLN));
     return 0;
 }
 
+// logname: the name of the user who logged in.
 int tool_logname(int, char**)
 {
     char const* name = getlogin();

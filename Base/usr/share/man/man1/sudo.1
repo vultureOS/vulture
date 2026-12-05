@@ -1,0 +1,14 @@
+.\" Copyright (c) 2022-2026, Krisna Pranav
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.\" Made by Meta/make-man-pages.py from what its source says of it: change it as you like, and it will be kept.
+.TH SUDO 1 "December 2026" "vultureOS" "General Commands Manual"
+.SH NAME
+sudo \- runs a command as root (or -u user), as macOS sets it up: members of "admin" may, after their own password
+.SH SYNOPSIS
+sudo -h | -K | -k | -V
+.br
+sudo -v [-k] [-u user]
+.br
+sudo [-k] [-u user] [-s | -i] [command [arg ...]]
+.SH DESCRIPTION
+runs a command as root (or -u user), as macOS sets it up: members of "admin" may, after their own password; the password is remembered for five minutes on each terminal (-k forgets it, -K for every terminal; -v renews it); -s runs the shell, -i a login shell of the user.

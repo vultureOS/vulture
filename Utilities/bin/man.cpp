@@ -357,6 +357,28 @@ int main(int argc, char** argv)
         fprintf(stderr, "man: %s: %s\n", path, strerror(contents.error().code()));
         return 1;
     }
+    // Another name's page is only ".so man1/its.1": that page, from the same manual (a few such in a row, no more).
+    for (int hops = 0; hops < 3; ++hops) {
+        StringView const text(contents.value().span());
+        if (!text.starts_with(".so "_sv))
+            break;
+        auto target = text.substring_view(4);
+        if (auto const end = target.find('\n'); end.has_value())
+            target = target.substring_view(0, end.value());
+        // The manual's own directory: two up from the page (/usr/share/man/man1/egrep.1).
+        char root[1024];
+        snprintf(root, sizeof(root), "%s", path);
+        for (int up = 0; up < 2; ++up) {
+            if (char* slash = strrchr(root, '/'))
+                *slash = 0;
+        }
+        snprintf(path, sizeof(path), "%s/%.*s", root, static_cast<int>(target.length()), target.characters_without_null_termination());
+        contents = read_whole_file(path);
+        if (contents.is_error()) {
+            fprintf(stderr, "man: %s: %s\n", path, strerror(contents.error().code()));
+            return 1;
+        }
+    }
     Formatter formatter;
     bool const tty = isatty(STDOUT_FILENO);
     formatter.tty = tty;

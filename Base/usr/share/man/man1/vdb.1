@@ -1,0 +1,10 @@
+.\" Copyright (c) 2022-2026, Krisna Pranav
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.\" Made by Meta/make-man-pages.py from what its source says of it: change it as you like, and it will be kept.
+.TH VDB 1 "December 2026" "vultureOS" "General Commands Manual"
+.SH NAME
+vdb \- a debugger, with lldb's commands for the things it does
+.SH SYNOPSIS
+vdb PROGRAM [ARGUMENTS...]
+.SH DESCRIPTION
+a debugger, with lldb's commands for the things it does. It reads the program's DWARF from PROGRAM.dSYM beside it, or from the program, and takes commands on its input: run (r)                      start it, and go until something stops it break NAME | FILE:LINE (b)   stop there (a function: after its prologue, at its first line of code) continue (c)                 go on; a signal it was stopped by goes on to it next (n)                     to the next line, over calls bt                           the stack: each frame's function, file and line frame variable (v)           the variables of the frame it's stopped in, by type print NAME (p)               one of them kill, quit (q) Stopped by a crash, it says where: the function, file and line, and the signal.

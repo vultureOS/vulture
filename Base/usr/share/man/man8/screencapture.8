@@ -1,0 +1,10 @@
+.\" Copyright (c) 2022-2026, Krisna Pranav
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.\" Made by Meta/make-man-pages.py from what its source says of it: change it as you like, and it will be kept.
+.TH SCREENCAPTURE 8 "December 2026" "vultureOS" "System Manager's Manual"
+.SH NAME
+screencapture \- a picture of the screen, as on a Mac: all of it, one display of it (from 1), or a part of it, in points
+.SH SYNOPSIS
+screencapture [-x] [-D display] [-R x,y,width,height] [-V seconds] file
+.SH DESCRIPTION
+a picture of the screen, as on a Mac: all of it, one display of it (from 1), or a part of it, in points. -V records, for that long: a file for each frame, FILE-0001.ppm and so on, as there's nothing to put them in until there are videos.

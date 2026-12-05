@@ -1,0 +1,10 @@
+.\" Copyright (c) 2022-2026, Krisna Pranav
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.\" Made by Meta/make-man-pages.py from what its source says of it: change it as you like, and it will be kept.
+.TH SU 1 "December 2026" "vultureOS" "General Commands Manual"
+.SH NAME
+su \- a shell as another user (root if none is named), after their password (none needed by root)
+.SH SYNOPSIS
+su [-] [-lm] [login [argument...]]
+.SH DESCRIPTION
+a shell as another user (root if none is named), after their password (none needed by root). - or -l  as a login: a fresh environment, in their home -m       the environment unchanged The arguments go to the shell: su vulture -c "id".

@@ -1,0 +1,12 @@
+.\" Copyright (c) 2022-2026, Krisna Pranav
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.\" Made by Meta/make-man-pages.py from what its source says of it: change it as you like, and it will be kept.
+.TH SED 1 "December 2026" "vultureOS" "General Commands Manual"
+.SH NAME
+sed \- n, $, /regex/, and ranges a,b (with ! to negate)
+.SH SYNOPSIS
+sed [-En] [-i[extension]] script [file ...]
+.br
+sed [-En] [-i[extension]] [-e script] ... [file ...]
+.SH DESCRIPTION
+N, $, /regex/, and ranges a,b (with ! to negate). Commands: s/regex/replacement/[gpNI] (& and \e1-\e9 in the replacement), d, p, q, =, y/abc/xyz/, a text, i text, c text, and { ... } groups; ; or newline between commands.
