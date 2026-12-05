@@ -164,6 +164,7 @@
     "sidebar" : { "topPadding" : 8, "rowHeight" : 28, "rowInset" : 10, "rowRadius" : 5, "sectionHeight" : 28, "iconSize" : 16, "iconGap" : 6, "textLeft" : 16, "width" : 200, "tileSize" : 20, "tileRadius" : 5, "tileSymbol" : 13 },
     "sheet" : { "radius" : 12, "topMargin" : 0 },
     "alert" : { "width" : 260, "height" : 202, "padding" : 20, "iconSize" : 64, "buttonHeight" : 28, "buttonSpacing" : 8, "radius" : 12, "spacing" : 10 },
+    "crashReporter" : { "width" : 420, "iconLeft" : 24, "iconTop" : 15, "iconSize" : 64, "textLeft" : 100, "textTop" : 15, "textRight" : 20, "textGap" : 8, "buttonsTop" : 16, "buttonsBottom" : 20, "buttonGap" : 12, "buttonMinimum" : 82 },
     "popover" : { "radius" : 10, "arrow" : 7, "padding" : 12, "shadow" : 16 },
     "panel" : { "width" : 720, "height" : 440, "rowHeight" : 24, "sidebarWidth" : 150 },
     "colorPanel" : { "width" : 240, "height" : 320, "wheel" : 180 },

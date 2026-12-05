@@ -3093,7 +3093,7 @@
                 {
                     "feature": "Console",
                     "claim": "partial",
-                    "missing": "logs that last, crash reports",
+                    "missing": "logs that last",
                     "milestone": "M31",
                     "proof": [
                         {
@@ -4819,11 +4819,34 @@
                 },
                 {
                     "feature": "Symbolicated crash reports",
-                    "milestone": "M29"
+                    "claim": "present",
+                    "proof": [
+                        {
+                            "suite": "test-userland",
+                            "output": "crashreport: PASS"
+                        },
+                        {
+                            "suite": "test-host",
+                            "output": "CrashReport"
+                        }
+                    ]
                 },
                 {
                     "feature": "\"Quit unexpectedly\"",
-                    "milestone": "M29"
+                    "claim": "present",
+                    "proof": [
+                        {
+                            "suite": "test-ui",
+                            "golden": "m29-crashes-crash-window.png"
+                        },
+                        {
+                            "suite": "test-ui",
+                            "chat": [
+                                "Milestones/m29-crashes.chat",
+                                "click button \"Reopen\""
+                            ]
+                        }
+                    ]
                 },
                 {
                     "feature": "Man pages",

@@ -108,7 +108,7 @@ Sizes are rough estimates of new lines, scaled from the reference figures above.
 | | M26 | [Documents and Search](#m26-documents-and-search) | Done | Have autosave, default apps, Quick View, and fast Search that lasts across reboots | 20k |
 | | M27 | [Files](#m27-files) | Done | Use a real Finder: columns, gallery, tabs, tags, Empty Trash | 12k |
 | | M28 | [The look, measured](#m28-the-look-measured) | Under way: every token says where it came from; measuring waits on a decision | Put it next to a Sequoia Mac with no estimated value left | 8k |
-| **3 Your work** | M29 | [Debug and profile](#m29-debug-and-profile) | Under way: DWARF and a debugger, vdb | Debug and profile on the machine itself; read crash reports and man pages | 15k |
+| **3 Your work** | M29 | [Debug and profile](#m29-debug-and-profile) | Under way: DWARF, a debugger (vdb), crash reports, man pages | Debug and profile on the machine itself; read crash reports and man pages | 15k |
 | | M30 | [Documents and printing](#m30-documents-and-printing) | | Read and mark up PDFs, Save as PDF, open zip and modern image files | 60k |
 | | M31 | [Everyday apps](#m31-everyday-apps) | | Use Notes, Calendar, Reminders, Contacts, Passwords and rich text | 25k |
 | | M32 | [Network](#m32-network) | | Use IPv6, HTTP/2 and SSH | 20k |
@@ -619,6 +619,20 @@ Added as each milestone finishes. The first roadmap's are in [Roadmap 1](Roadmap
   its top bits. `vdb` takes it off, as the kernel's crash reports already did.
 - **A function's first line is its brace's.** clang puts a function's first instruction on the line of its opening brace,
   not of its name, when the brace has a line of its own, as `llvm-dwarfdump` shows too.
+- **Crash reports, as a Mac writes them.** The kernel says what it knows of each crash in `/dev/crashreports`, to its
+  owner only (root, everyone's). ReportCrash, in each session, finds each frame's function, file and line through the
+  dSYM and writes `~/Library/Logs/DiagnosticReports/NAME-DATE.ips` as macOS 15 does: bug type 309, a header line, then
+  the body, which reads back character for character. For an application it says "NAME quit unexpectedly.", with
+  Ignore, Report… and Reopen. `/usr/tests/crashreport` and `m29-crashes` check it; `Documentation/CrashReports.md` says
+  how it goes.
+- **Console has its sidebar.** The Mac's log, as it was, and the five kinds of report a Mac's Console lists; a crash is
+  shown translated, "Translated Report (Full Report Below)", and Console opens `.ips` files, so Report… lands there.
+- **A null pointer had no address.** The kernel gave a fault's address only when it wasn't 0, so the commonest crash of
+  all would have lost "KERN_INVALID_ADDRESS at 0x0000000000000000". It always gives it for SIGSEGV and SIGBUS now.
+- **A forked child forgot where its program was.** `fork` didn't copy how far the program and its dynamic linker had
+  been moved, so a crash in a child was looked up at the wrong addresses. It copies them now, and their paths.
+- **Every application has a version.** No bundle's `Info.plist` said one, so a report would have said `???`. Each has
+  `CFBundleShortVersionString` and `CFBundleVersion` now: the system's.
 - **Waiting 30 ms wasn't enough.** `/usr/tests/threads` failed now and then: after SIGCONT, one of four threads hadn't
   run within 30 ms, as a busy Mac keeps QEMU's processors waiting. It waits up to two seconds for each now.
 

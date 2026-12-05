@@ -1,0 +1,38 @@
+# M29: when an application crashes. ReportCrash writes the report up in ~/Library/Logs/DiagnosticReports and says the
+# application quit unexpectedly; Reopen opens it again, Report… shows the report in Console, translated as a Mac's
+# is, and Ignore puts it away.
+timeout 60
+expect loginwindow: ready
+type vulture\r
+expect files: ready
+pause 2
+click button "Terminal"
+expect terminal: ready
+pause 1
+type open /usr/tests/Applications/Crasher.app\r
+expect reportcrash: shown Crasher
+ax-expect button "Reopen"
+pause 1
+screenshot crash-window.png
+# ---- Reopen: it's back, and crashes again. (Opened from Terminal, what it says is said there; reopened, here.)
+click button "Reopen"
+expect crasher: ready
+expect reportcrash: shown Crasher
+ax-expect button "Report…"
+pause 1
+# ---- Report…: in Console, among the crash reports, both of them.
+click button "Report…"
+expect console: showing
+ax-expect row "Crasher"
+ax-expect text "2 of 2 reports"
+pause 1.5
+screenshot look-crash-report.png
+key meta_l-q
+pause 1
+# ---- Ignore: and nothing more.
+type open /usr/tests/Applications/Crasher.app\r
+expect reportcrash: shown Crasher
+ax-expect button "Ignore"
+click button "Ignore"
+ax-gone button "Ignore"
+pause 1

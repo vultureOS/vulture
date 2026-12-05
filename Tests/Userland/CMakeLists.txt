@@ -12,6 +12,7 @@ set(tests
     bad-pointers
     commands
     copy-on-write
+    crashreport
     crypto
     data-volume
     debugger
@@ -94,6 +95,16 @@ target_link_libraries(test-threads PRIVATE LibIPC LibCore)
 target_link_libraries(test-crypto PRIVATE LibCrypto)
 target_link_libraries(test-dwarf PRIVATE LibDebug)
 target_link_libraries(test-debugger PRIVATE LibDebug)
+target_link_libraries(test-crashreport PRIVATE LibDebug)
+# An application that crashes, for the window that says so (Tests/UI/Milestones/m29-crashes.chat).
+vulture_add_application(Crasher
+    SOURCES CrasherApp/main.cpp
+    NAME "Crasher"
+    IDENTIFIER com.vulture.test.Crasher
+    ICON GenericApplication
+    KIND "A test application"
+    DESTINATION usr/tests/Applications
+    LIBRARIES LibDesktop)
 # What dwarf.cpp, and the debugger, find their way round: unoptimized, with its DWARF in a .dSYM beside it.
 vulture_add_program(test-debuggee SOURCES debuggee.cpp DESTINATION usr/tests)
 set_target_properties(test-debuggee PROPERTIES OUTPUT_NAME debuggee)

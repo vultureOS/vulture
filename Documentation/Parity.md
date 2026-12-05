@@ -633,7 +633,7 @@ the rows aren't equally large, and the list is what's been thought of so far.
 
 | Suite | Result | Commit | Finished |
 |---|---|---|---|
-| `test-boot` | passed | `0cbd920787ca` (with uncommitted changes) | 2026-12-05T06:19:54Z |
+| `test-boot` | passed | `e6a72a0097bd` (with uncommitted changes) | 2026-12-05T06:54:08Z |
 | `test-compressor` | passed | `bda4ade4e7db` (not the latest commit, with uncommitted changes) | 2026-12-03T12:33:01Z |
 | `test-debug-boot` | passed | `bda4ade4e7db` (not the latest commit, with uncommitted changes) | 2026-12-03T11:51:44Z |
 | `test-desktop-boot` | passed | `bda4ade4e7db` (not the latest commit, with uncommitted changes) | 2026-12-03T11:51:31Z |
@@ -641,18 +641,18 @@ the rows aren't equally large, and the list is what's been thought of so far.
 | `test-hardening` | passed | `bda4ade4e7db` (not the latest commit, with uncommitted changes) | 2026-12-03T11:55:48Z |
 | `test-hardware` | passed | `bda4ade4e7db` (not the latest commit, with uncommitted changes) | 2026-12-03T11:59:07Z |
 | `test-harness` | passed | `bda4ade4e7db` (not the latest commit, with uncommitted changes) | 2026-12-03T12:50:02Z |
-| `test-host` | passed | `0cbd920787ca` (with uncommitted changes) | 2026-12-05T06:22:35Z |
-| `test-kernel` | passed | `0cbd920787ca` (with uncommitted changes) | 2026-12-05T06:20:10Z |
+| `test-host` | passed | `e6a72a0097bd` (with uncommitted changes) | 2026-12-05T07:07:55Z |
+| `test-kernel` | passed | `e6a72a0097bd` (with uncommitted changes) | 2026-12-05T06:54:25Z |
 | `test-keyboard` | passed | `bda4ade4e7db` (not the latest commit, with uncommitted changes) | 2026-12-03T11:56:32Z |
 | `test-login` | passed | `bda4ade4e7db` (not the latest commit, with uncommitted changes) | 2026-12-03T11:56:02Z |
 | `test-media` | passed | `bda4ade4e7db` (not the latest commit, with uncommitted changes) | 2026-12-03T12:47:00Z |
 | `test-network` | passed | `bda4ade4e7db` (not the latest commit, with uncommitted changes) | 2026-12-03T12:38:24Z |
 | `test-oracle` | passed | `bda4ade4e7db` (not the latest commit, with uncommitted changes) | 2026-12-03T12:45:52Z |
-| `test-panic` | passed | `0cbd920787ca` (with uncommitted changes) | 2026-12-05T06:20:00Z |
+| `test-panic` | passed | `e6a72a0097bd` (with uncommitted changes) | 2026-12-05T06:54:14Z |
 | `test-persistence` | passed | `bda4ade4e7db` (not the latest commit, with uncommitted changes) | 2026-12-03T11:56:21Z |
 | `test-raspberry-pi` | passed | `bda4ade4e7db` (not the latest commit, with uncommitted changes) | 2026-12-03T12:44:09Z |
 | `test-sanitized-kernel` | passed | `bda4ade4e7db` (not the latest commit, with uncommitted changes) | 2026-12-03T12:37:20Z |
 | `test-sound` | passed | `bda4ade4e7db` (not the latest commit, with uncommitted changes) | 2026-12-03T11:52:12Z |
 | `test-ui` | passed | `bda4ade4e7db` (not the latest commit, with uncommitted changes) | 2026-12-03T12:32:33Z |
-| `test-userland` | passed | `0cbd920787ca` (with uncommitted changes) | 2026-12-05T06:21:41Z |
+| `test-userland` | passed | `e6a72a0097bd` (with uncommitted changes) | 2026-12-05T06:55:56Z |
 | `test-volume` | passed | `bda4ade4e7db` (not the latest commit, with uncommitted changes) | 2026-12-03T12:47:41Z |

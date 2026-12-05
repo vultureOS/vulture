@@ -90,6 +90,7 @@ public:
             "/System/Library/CoreServices/DesktopShell"_sv,
             "/System/Library/CoreServices/Dock"_sv,
             "/System/Library/CoreServices/Files.app/Contents/MacOS/Files"_sv,
+            "/System/Library/CoreServices/ReportCrash"_sv,
         };
         for (auto program : programs)
             m_programs.append({ program, spawn(program), 0, 0 });
