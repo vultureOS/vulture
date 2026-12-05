@@ -90,7 +90,8 @@ struct Crash {
 [[nodiscard]] ErrorOr<Crash> parse_kernel_report(StringView);
 
 // A whole file, or nothing: how add_source_locations reads them.
-using FileReader = Function<Optional<Vector<u8>>(StringView path)>;
+// (Base::Function: DebugInfo.h has a Debug::Function, a DWARF function.)
+using FileReader = Base::Function<Optional<Vector<u8>>(StringView path)>;
 
 // Each frame's file and line, from its image's DWARF: in IMAGE.dSYM/Contents/Resources/DWARF/NAME beside it, or the
 // image itself. A library's found by its name, in /usr/lib. And a frame with no symbol, its function from there too.

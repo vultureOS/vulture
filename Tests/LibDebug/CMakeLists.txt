@@ -11,3 +11,7 @@ add_test(NAME LibDebug COMMAND TestLibDebug)
 add_executable(TestCrashReport TestCrashReport.cpp)
 target_link_libraries(TestCrashReport PRIVATE LibTest LibDebug LibBase)
 add_test(NAME CrashReport COMMAND TestCrashReport)
+
+add_executable(TestSampleReport TestSampleReport.cpp)
+target_link_libraries(TestSampleReport PRIVATE LibTest LibDebug LibBase)
+add_test(NAME SampleReport COMMAND TestSampleReport)

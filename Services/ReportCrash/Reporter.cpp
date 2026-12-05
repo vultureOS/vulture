@@ -8,7 +8,8 @@
 #include <Desktop.h>
 #include <Kernel/API/POSIX/sysctl.h>
 #include <LibCore/File.h>
-#include <LibJSON/JSON.h>
+#include <LibCore/SystemVersion.h>
+#include <LibDebug/Identity.h>
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -17,7 +18,6 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/sysctl.h>
-#include <sys/utsname.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -107,16 +107,9 @@ ErrorOr<void> describe_moment(Debug::Crash& crash)
     timespec awake {};
     clock_gettime(CLOCK_MONOTONIC, &awake);
     crash.uptime_seconds = static_cast<u64>(awake.tv_sec);
-    utsname system {};
-    uname(&system);
-    StringBuilder train;
-    train.appendff("vultureOS {}", StringView(system.release));
-    crash.os_train = TRY(String::from_view(train.view()));
-    // A build's name, as sw_vers says it: the version with each dot an A.
-    StringBuilder build;
-    for (char const c : StringView(system.release))
-        build.append(c == '.' ? 'A' : c);
-    crash.os_build = TRY(String::from_view(build.view()));
+    auto system = TRY(Core::system_version());
+    crash.os_train = move(system.train);
+    crash.os_build = move(system.build);
 #if defined(__aarch64__)
     crash.cpu_type = TRY(String::from_view("ARM-64"_sv));
 #else
@@ -143,16 +136,11 @@ ErrorOr<void> describe_program(Debug::Crash& crash, Written& written)
     written.icon = TRY(String::from_view(bundle.value().icon.view()));
     if (!bundle.value().identifier.is_empty())
         crash.identifier = TRY(String::from_view(bundle.value().identifier.view()));
-    StringBuilder info_path;
-    info_path.appendff("{}/Contents/Info.plist", written.bundle_path.view());
-    auto const bytes = read_whole(info_path.view());
-    if (!bytes.has_value())
+    auto identity = Debug::bundle_identity(path, [](StringView file) { return read_whole(file); });
+    if (!identity.has_value())
         return {};
-    auto const info = JSON::parse(StringView(reinterpret_cast<char const*>(bytes->data()), bytes->size()));
-    if (info.is_error() || !info.value().is_object())
-        return {};
-    crash.version = TRY(String::from_view(info.value().get_string("CFBundleShortVersionString"_sv).value_or(StringView {})));
-    crash.bundle_version = TRY(String::from_view(info.value().get_string("CFBundleVersion"_sv).value_or(StringView {})));
+    crash.version = move(identity->version);
+    crash.bundle_version = move(identity->build);
     return {};
 }
 

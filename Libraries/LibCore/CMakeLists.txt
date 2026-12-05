@@ -11,5 +11,6 @@ add_library(LibCore STATIC
     AccountDatabase.cpp
     EventLoop.cpp
     File.cpp
-    GetPassword.cpp)
+    GetPassword.cpp
+    SystemVersion.cpp)
 target_link_libraries(LibCore PUBLIC LibCrypto)
