@@ -4815,7 +4815,19 @@
                 },
                 {
                     "feature": "sample and leaks",
-                    "milestone": "M29"
+                    "claim": "partial",
+                    "missing": "leaks",
+                    "milestone": "M29",
+                    "proof": [
+                        {
+                            "suite": "test-userland",
+                            "output": "profile: PASS"
+                        },
+                        {
+                            "suite": "test-host",
+                            "output": "SampleReport"
+                        }
+                    ]
                 },
                 {
                     "feature": "Symbolicated crash reports",

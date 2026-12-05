@@ -635,6 +635,17 @@ Added as each milestone finishes. The first roadmap's are in [Roadmap 1](Roadmap
   `CFBundleShortVersionString` and `CFBundleVersion` now: the system's.
 - **Waiting 30 ms wasn't enough.** `/usr/tests/threads` failed now and then: after SIGCONT, one of four threads hadn't
   run within 30 ms, as a busy Mac keeps QEMU's processors waiting. It waits up to two seconds for each now.
+- **A profile, from the kernel.** `/dev/profile` watches a process (as ptrace would let you): where its threads are,
+  every millisecond or as asked, running or waiting; where its libraries' code was mapped; its signposts
+  (`<os/signpost.h>`, a Mac's); and with `MallocStackLogging`, what it allocates and frees. `Documentation/Profiling.md`.
+- **`sample`, as a Mac's.** The same header, call graph (with its `+ ! : |` columns), "Total number in stack", "Sort by
+  top of stack" and Binary Images, to `/tmp/NAME_DATE_XXXX.sample.txt`; its messages are a Mac's. `/usr/tests/profile`
+  plants a hot function, `spin_here`, and finds it: in the profile, by line, and in `sample`'s report.
+- **A leaf function's caller went missing.** AArch64 code keeps no frame record in a function that calls no others, and
+  puts a frame record off past where a function may return early; either way the caller vanished from a stack (a thread
+  waiting in `read` was seen in `thread_entry`). Everything keeps one, from its first instruction, now.
+- **Threads have names in the kernel.** `pthread_setname_np` tells it, and exec names the thread after the program, so a
+  profile, and `sample`, say which thread is which.
 
 ### M28 (so far)
 

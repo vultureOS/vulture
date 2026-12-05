@@ -50,6 +50,7 @@ set(tests
     priority
     privacy
     process-info
+    profile
     sandbox
     segfault
     services
@@ -96,6 +97,12 @@ target_link_libraries(test-crypto PRIVATE LibCrypto)
 target_link_libraries(test-dwarf PRIVATE LibDebug)
 target_link_libraries(test-debugger PRIVATE LibDebug)
 target_link_libraries(test-crashreport PRIVATE LibDebug)
+target_link_libraries(test-profile PRIVATE LibDebug)
+# What /usr/tests/profile profiles: unoptimized, with its DWARF in a .dSYM beside it.
+vulture_add_program(test-profilee SOURCES profilee.cpp DESTINATION usr/tests LIBRARIES LibServices)
+set_target_properties(test-profilee PROPERTIES OUTPUT_NAME profilee)
+target_compile_options(test-profilee PRIVATE -O0)
+vulture_add_debug_symbols(test-profilee usr/tests)
 # An application that crashes, for the window that says so (Tests/UI/Milestones/m29-crashes.chat).
 vulture_add_application(Crasher
     SOURCES CrasherApp/main.cpp

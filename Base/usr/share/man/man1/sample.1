@@ -1,0 +1,51 @@
+.\" Copyright (c) 2022-2026, Krisna Pranav
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.TH SAMPLE 1 "December 2026" "vultureOS" "General Commands Manual"
+.SH NAME
+sample \- profile a process during a time interval
+.SH SYNOPSIS
+.B sample
+.I pid
+|
+.I partial-executable-name
+[\fIduration\fR [\fIsamplingInterval\fR]] [\fB\-wait\fR] [\fB\-mayDie\fR] [\fB\-fullPaths\fR] [\fB\-e\fR] [\fB\-file\fR \fIfilename\fR]
+.SH DESCRIPTION
+.B sample
+looks at what each thread of a process is doing every
+.I samplingInterval
+milliseconds (1) for
+.I duration
+seconds (10), and writes each thread's call graph: every function its stack went through, with how many of the
+samples did, the most first, and the file and line where the program's debugging symbols say. Then the frames found
+in more than one place, the functions most often at the top of a stack, and the images the process had loaded.
+.PP
+The report is written to
+.IR /tmp/NAME_DATE_TIME_XXXX.sample.txt ,
+and printed as well. Control-C ends the sampling early; what was gathered is written all the same.
+.PP
+A process can be sampled by the person it runs as, unless it has more rights than they do or has said no one may
+look at it, and by root.
+.SH OPTIONS
+.TP
+.B \-wait
+Wait for a process with that name to appear, and sample it.
+.TP
+.B \-mayDie
+Accepted for a Mac's scripts. Symbols are always read from the files, whatever becomes of the process.
+.TP
+.B \-fullPaths
+Name each image by its path, not its name.
+.TP
+.B \-e
+Open the report in TextEditor once it's written.
+.TP
+.BI \-file " filename"
+Write the report there, and not to
+.I /tmp
+or the terminal.
+.SH FILES
+.TP
+.I /dev/profile
+How it asks the kernel to watch a process (Documentation/Profiling.md).
+.SH SEE ALSO
+leaks(1), vdb(1), log(1)
