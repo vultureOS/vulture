@@ -9,6 +9,7 @@
 #include <Kernel/API/POSIX/auxv.h>
 #include <Kernel/API/POSIX/errno.h>
 #include <Kernel/API/POSIX/memory.h>
+#include <Kernel/API/POSIX/vm_statistics.h>
 #include <Kernel/API/POSIX/profile.h>
 #include <Kernel/API/POSIX/sysctl.h>
 #include <Kernel/API/POSIX/wait.h>
@@ -740,6 +741,7 @@ ErrorOr<void> Process::exec(StringView path, Span<StringView const> arguments, S
     FlatPtr stack_top = MemoryLayout::user_stack_top - random_pages(MemoryLayout::user_stack_random_pages);
     FlatPtr stack_bottom = stack_top - MemoryLayout::user_stack_size;
     auto* stack = TRY(space->map_anonymous(stack_bottom, MemoryLayout::user_stack_size, PROT_READ | PROT_WRITE, "stack"_sv, true));
+    stack->set_tag(VM_MEMORY_STACK);
     // Set-user-ID and set-group-ID programs run as the file's owner and
     // group (from below); the dynamic linker must then trust no environment.
     auto program_file = resolved.inode->metadata();

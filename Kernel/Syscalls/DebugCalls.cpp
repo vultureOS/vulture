@@ -18,6 +18,7 @@
 #include <Kernel/Memory/UserAccess.h>
 #include <Kernel/Tasks/Process.h>
 #include <Kernel/Tasks/Scheduler.h>
+#include <Kernel/Tasks/Thread.h>
 #include <LibBase/Format.h>
 #include <LibBase/String.h>
 #include <LibBase/Vector.h>
@@ -142,6 +143,41 @@ ErrorOr<FlatPtr> Process::sys_ptrace(TrapFrame&, SyscallArguments const& argumen
         images.linker_bias = target->m_interpreter_bias;
         TRY(copy_to_user(address, images));
         return 0;
+    }
+    case VULTURE_PT_REGIONS: {
+        if (data < 0)
+            return Error::from_errno(EINVAL);
+        auto space = target->address_space_reference();
+        if (!space)
+            return Error::from_errno(ESRCH);
+        auto const regions = TRY(space->describe_regions());
+        for (size_t i = 0; i < regions.size() && i < static_cast<size_t>(data); ++i) {
+            auto const& region = regions[i];
+            vulture_ptrace_region out {};
+            out.start = region.base;
+            out.end = region.end;
+            out.protection = region.protection;
+            out.tag = region.tag;
+            out.flags = (region.shared ? VULTURE_REGION_SHARED : 0) | (region.file ? VULTURE_REGION_FILE : 0);
+            TRY(copy_to_user(address + i * sizeof(out), out));
+        }
+        return regions.size();
+    }
+    case VULTURE_PT_THREADS: {
+        if (data < 0)
+            return Error::from_errno(EINVAL);
+        // Each is stopped in the kernel, its registers where it came in from user mode.
+        constexpr size_t most_threads = 1024;
+        Vector<RefPtr<Thread>> threads;
+        TRY(threads.try_resize(most_threads));
+        size_t const count = target->snapshot_threads(threads.span());
+        for (size_t i = 0; i < count && i < static_cast<size_t>(data); ++i) {
+            vulture_ptrace_thread out {};
+            out.tid = static_cast<int>(threads[i]->id());
+            Arch::read_thread_state(threads[i]->user_trap_frame(), out.state);
+            TRY(copy_to_user(address + i * sizeof(out), out));
+        }
+        return count;
     }
     case VULTURE_PT_SETREGS: {
         auto const state = TRY(copy_from_user<vulture_thread_state>(address));

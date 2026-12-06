@@ -23,6 +23,12 @@
 // The address is a struct vulture_ptrace_images: where the program and its dynamic linker were put (what's added to
 // the addresses in their files), for a debugger to find its way from DWARF to the running program.
 #define VULTURE_PT_IMAGES 35
+// The address is an array of `data` struct vulture_ptrace_region: the traced process's memory, lowest first. Returns how
+// many regions there are, which may be more than there was room for.
+#define VULTURE_PT_REGIONS 36
+// The address is an array of `data` struct vulture_ptrace_thread: each thread's registers as they were when it last
+// left user mode (the process is stopped, so all of them have). Returns how many threads there are.
+#define VULTURE_PT_THREADS 37
 
 #define VULTURE_PTRACE_READ 1
 #define VULTURE_PTRACE_WRITE 2
@@ -30,6 +36,16 @@
 struct vulture_ptrace_images {
     unsigned long long program_bias;
     unsigned long long linker_bias;
+};
+#define VULTURE_REGION_SHARED 1 // Others may see what's written: MAP_SHARED.
+#define VULTURE_REGION_FILE 2   // From a file.
+struct vulture_ptrace_region {
+    unsigned long long start;
+    unsigned long long end; // Past its last byte.
+    int protection;         // PROT_*.
+    unsigned int tag;       // What mmap was told it's for: VM_MEMORY_* (<mach/vm_statistics.h>), or 0.
+    unsigned int flags;     // VULTURE_REGION_*.
+    unsigned int reserved;
 };
 struct vulture_ptrace_io {
     unsigned long long operation;
@@ -54,6 +70,12 @@ struct vulture_thread_state {
     unsigned long long rsp;
 };
 #endif
+
+struct vulture_ptrace_thread {
+    int tid;
+    int reserved;
+    struct vulture_thread_state state;
+};
 
 // What's first in a core dump (Meta: an ELF core file), in a note of this type with the name "VULTURE".
 #define VULTURE_NOTE_THREAD 1

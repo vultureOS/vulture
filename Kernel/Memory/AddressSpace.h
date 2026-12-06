@@ -53,6 +53,9 @@ public:
     [[nodiscard]] u64 file_page(size_t object_index) const { return static_cast<u64>(static_cast<i64>(object_index) + m_file_page_delta); }
     // Code mapped from a file by its path (sys_mmap): what a profile names a library by.
     [[nodiscard]] StringView path() const { return m_path.view(); }
+    // What mmap was told it's for, as a Mac tags memory: VM_MEMORY_* (API/POSIX/vm_statistics.h), or 0.
+    [[nodiscard]] u8 tag() const { return m_tag; }
+    void set_tag(u8 tag) { m_tag = tag; }
 
 private:
     friend class AddressSpace;
@@ -71,6 +74,7 @@ private:
     bool m_has_been_writable { false };
     bool m_writer { false }; // Counted with the file as a shared writer.
     String m_path;
+    u8 m_tag { 0 };
     IntrusiveListNode m_list_node;
 };
 
@@ -134,6 +138,16 @@ public:
         String path;
     };
     ErrorOr<Vector<CodeMapping>> describe_code();
+    // Each region, lowest first: for a debugger, or leaks (ptrace's VULTURE_PT_REGIONS).
+    struct RegionDescription {
+        FlatPtr base;
+        FlatPtr end;
+        int protection;
+        u8 tag;
+        bool shared;
+        bool file;
+    };
+    ErrorOr<Vector<RegionDescription>> describe_regions();
     // The region that starts at `base` is code from the file at `path`.
     void name_code(FlatPtr base, String path);
     // ENOMEM if any of it isn't mapped.

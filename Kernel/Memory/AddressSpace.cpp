@@ -220,6 +220,7 @@ ErrorOr<void> AddressSpace::split_around(FlatPtr address, size_t size)
             if (region->m_file)
                 tail->set_file(*region->m_file, region->m_file_page_delta, region->m_shared, region->m_writer);
             tail->m_path = move(path);
+            tail->m_tag = region->m_tag;
             tail->m_checked_code = region->m_checked_code;
             tail->m_has_been_writable = region->m_has_been_writable;
             region->m_size = boundary - region->base();
@@ -365,6 +366,15 @@ ErrorOr<Vector<AddressSpace::CoreRegion>> AddressSpace::describe_for_core()
         bool const unreadable = !(region.protection() & (PROT_READ | PROT_WRITE | PROT_EXEC));
         TRY(regions.try_append({ region.base(), region.size(), region.protection(), !same_as_file && !unreadable }));
     }
+    return regions;
+}
+
+ErrorOr<Vector<AddressSpace::RegionDescription>> AddressSpace::describe_regions()
+{
+    Vector<RegionDescription> regions;
+    MutexLocker locker(m_lock);
+    for (auto& region : m_regions)
+        TRY(regions.try_append({ region.base(), region.end(), region.protection(), region.tag(), region.is_shared(), region.file() != nullptr }));
     return regions;
 }
 
@@ -736,6 +746,7 @@ ErrorOr<NonnullRefPtr<AddressSpace>> AddressSpace::clone_for_fork()
         child->m_regions.append(*copy);
         if (!region.m_path.is_empty())
             copy->m_path = TRY(String::from_view(region.m_path.view()));
+        copy->m_tag = region.m_tag;
         copy->m_checked_code = region.m_checked_code;
         copy->m_has_been_writable = region.m_has_been_writable;
         if (region.m_file)

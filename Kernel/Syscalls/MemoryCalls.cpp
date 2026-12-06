@@ -8,6 +8,7 @@
 #include <Kernel/FileSystem/TmpFS.h>
 #include <Kernel/API/POSIX/errno.h>
 #include <Kernel/API/POSIX/memory.h>
+#include <Kernel/API/POSIX/vm_statistics.h>
 #include <Kernel/FileSystem/FileDescription.h>
 #include <Kernel/FileSystem/Inode.h>
 #include <Kernel/Tasks/Process.h>
@@ -57,6 +58,10 @@ ErrorOr<FlatPtr> Process::sys_mmap(TrapFrame&, SyscallArguments const& arguments
         return Error::from_errno(EINVAL);
 
     if (flags & MAP_ANONYMOUS) {
+        // What it's for, as a Mac says it: VM_MAKE_TAG(VM_MEMORY_*) where a file's descriptor would be.
+        u8 tag = fd == -1 ? 0 : static_cast<u8>((static_cast<u32>(fd) & VM_FLAGS_ALIAS_MASK) >> 24);
+        if (tag == 0 && (flags & MAP_STACK))
+            tag = VM_MEMORY_STACK;
         // Code comes from files that are vouched for, not from memory.
         if ((protection & PROT_EXEC) && CodeSigning::is_enforced())
             return Error::from_errno(EPERM);
@@ -64,9 +69,11 @@ ErrorOr<FlatPtr> Process::sys_mmap(TrapFrame&, SyscallArguments const& arguments
         if (shared) {
             auto inode = TRY(create_shared_memory_file(align_up<size_t>(length, page_size)));
             auto* shared_region = TRY(m_address_space->map_file(address, length, protection, fixed, *inode, 0, true, protection & PROT_WRITE));
+            shared_region->set_tag(tag);
             return shared_region->base();
         }
         auto* region = TRY(m_address_space->map_anonymous(address, length, protection, (flags & MAP_STACK) ? "stack"_sv : "mmap"_sv, fixed));
+        region->set_tag(tag);
         return region->base();
     }
 
