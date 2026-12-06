@@ -23,6 +23,7 @@ add_library(LibC STATIC
     langinfo.cpp
     locale.cpp
     malloc.cpp
+    MallocStackLog.cpp
     math.cpp
     netdb.cpp
     posix_more.cpp

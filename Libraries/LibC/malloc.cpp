@@ -5,9 +5,12 @@
  */
 
 #include "Lock.h"
+#include "MallocStackLog.h"
+#include "malloc_layout.h"
 #include <Kernel/API/POSIX/profile.h>
 #include <LibSystem/Syscall.h>
 #include <errno.h>
+#include <mach/vm_statistics.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,26 +24,25 @@
 // aligned and lets free() catch bad and double frees. One lock guards the
 // free lists.
 //
+// How it's laid out is in malloc_layout.h, for `leaks`, which reads it from outside: chunks and large blocks are mapped
+// with a Mac's tags for them, MALLOC_TINY, MALLOC_SMALL and MALLOC_LARGE.
+//
 // With MallocStackLogging in its environment, as on a Mac, each block that's handed out or freed is told to the
-// process's profile, if it has one that wants allocations (Documentation/Profiling.md): where it was asked for, for
-// Profiler's Allocations.
+// process's profile, if it has one that wants allocations (Documentation/Profiling.md), and where each block that's out
+// was asked for is kept for `leaks` (MallocStackLog.h).
 
 namespace {
 
-constexpr uint32_t used_magic = 0x6d616c6c; // "mall"
-constexpr uint32_t free_magic = 0x66726565; // "free"
-constexpr size_t header_size = 16;
-constexpr size_t class_count = 10; // 32 .. 16384 bytes
-constexpr size_t smallest_shift = 5;
-constexpr size_t chunk_size = 64 * 1024;
-constexpr uint32_t large_class = 0xff;
+constexpr uint32_t used_magic = VULTURE_MALLOC_USED_MAGIC;
+constexpr uint32_t free_magic = VULTURE_MALLOC_FREE_MAGIC;
+constexpr size_t header_size = VULTURE_MALLOC_HEADER_SIZE;
+constexpr size_t class_count = VULTURE_MALLOC_CLASS_COUNT;
+constexpr size_t smallest_shift = VULTURE_MALLOC_SMALLEST_SHIFT;
+constexpr size_t chunk_size = VULTURE_MALLOC_CHUNK_SIZE;
+constexpr uint32_t large_class = VULTURE_MALLOC_LARGE_CLASS;
 constexpr size_t page_size = 4096;
 
-struct Header {
-    uint32_t magic;
-    uint32_t size_class;
-    size_t size; // Payload capacity.
-};
+using Header = vulture_malloc_header;
 
 static_assert(sizeof(Header) == header_size);
 
@@ -81,7 +83,8 @@ size_t class_for(size_t total)
 
 bool refill(size_t size_class)
 {
-    void* chunk = mmap(nullptr, chunk_size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    int const tag = size_class <= VULTURE_MALLOC_LAST_TINY_CLASS ? VM_MEMORY_MALLOC_TINY : VM_MEMORY_MALLOC_SMALL;
+    void* chunk = mmap(nullptr, chunk_size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, VM_MAKE_TAG(tag), 0);
     if (chunk == MAP_FAILED)
         return false;
     size_t block_size = size_t(1) << (size_class + smallest_shift);
@@ -98,13 +101,15 @@ bool refill(size_t size_class)
 
 extern "C" {
 
-void __malloc_initialize(char** envp)
+// Whether it's keeping where each block was asked for.
+bool __malloc_initialize(char** envp)
 {
     static char const name[] = "MallocStackLogging=";
     for (char** variable = envp; variable && *variable; ++variable) {
         if (strncmp(*variable, name, sizeof(name) - 1) == 0)
             s_logging_stacks = says_yes(*variable + sizeof(name) - 1);
     }
+    return s_logging_stacks;
 }
 
 static void* allocate(size_t size)
@@ -118,7 +123,7 @@ static void* allocate(size_t size)
     size_t total = size + header_size;
     if (total > (size_t(1) << (class_count - 1 + smallest_shift))) {
         size_t mapping = (total + page_size - 1) & ~(page_size - 1);
-        void* memory = mmap(nullptr, mapping, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+        void* memory = mmap(nullptr, mapping, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, VM_MAKE_TAG(VM_MEMORY_MALLOC_LARGE), 0);
         if (memory == MAP_FAILED) {
             errno = ENOMEM;
             return nullptr;
@@ -141,20 +146,24 @@ static void* allocate(size_t size)
     return reinterpret_cast<char*>(block) + header_size;
 }
 
-void* malloc(size_t size)
+// Says so, if it's to be said: called by each function that gives a block out, so that a stack kept for it starts in
+// that function (and not in another it calls). Not inlined: the frame record it makes is where the stack's read from.
+[[gnu::noinline]] static void note_allocation(void* pointer, size_t size)
 {
-    void* pointer = allocate(size);
-    if (pointer && s_logging_stacks)
-        tell_profile(PROFILE_EVENT_KIND_ALLOCATION, pointer, size);
-    return pointer;
+    tell_profile(PROFILE_EVENT_KIND_ALLOCATION, pointer, size);
+    LibC::LockGuard guard(s_lock);
+    LibC::MallocStackLog::record(pointer, __builtin_frame_address(0));
 }
 
-void free(void* pointer)
+static void note_free(void* pointer)
 {
-    if (!pointer)
-        return;
-    if (s_logging_stacks)
-        tell_profile(PROFILE_EVENT_KIND_FREE, pointer, 0);
+    tell_profile(PROFILE_EVENT_KIND_FREE, pointer, 0);
+    LibC::LockGuard guard(s_lock);
+    LibC::MallocStackLog::forget(pointer);
+}
+
+static void release(void* pointer)
+{
     auto* header = reinterpret_cast<Header*>(static_cast<char*>(pointer) - header_size);
     if (header->magic == free_magic)
         corrupted("double free", pointer);
@@ -176,6 +185,23 @@ void free(void* pointer)
     s_free_lists[header->size_class] = block;
 }
 
+void* malloc(size_t size)
+{
+    void* pointer = allocate(size);
+    if (pointer && s_logging_stacks)
+        note_allocation(pointer, size);
+    return pointer;
+}
+
+void free(void* pointer)
+{
+    if (!pointer)
+        return;
+    if (s_logging_stacks)
+        note_free(pointer);
+    release(pointer);
+}
+
 void __malloc_fork_lock()
 {
     s_lock.lock();
@@ -193,16 +219,23 @@ void* calloc(size_t count, size_t size)
         errno = ENOMEM;
         return nullptr;
     }
-    void* pointer = malloc(total);
-    if (pointer)
-        memset(pointer, 0, total);
+    void* pointer = allocate(total);
+    if (!pointer)
+        return nullptr;
+    memset(pointer, 0, total);
+    if (s_logging_stacks)
+        note_allocation(pointer, total);
     return pointer;
 }
 
 void* realloc(void* pointer, size_t size)
 {
-    if (!pointer)
-        return malloc(size);
+    if (!pointer) {
+        void* made = allocate(size);
+        if (made && s_logging_stacks)
+            note_allocation(made, size);
+        return made;
+    }
     if (size == 0) {
         free(pointer);
         return nullptr;
@@ -212,11 +245,15 @@ void* realloc(void* pointer, size_t size)
         corrupted("realloc of a pointer malloc did not return", pointer);
     if (size <= header->size)
         return pointer;
-    void* resized = malloc(size);
+    void* resized = allocate(size);
     if (!resized)
         return nullptr;
     memcpy(resized, pointer, header->size);
-    free(pointer);
+    if (s_logging_stacks) {
+        note_free(pointer);
+        note_allocation(resized, size);
+    }
+    release(pointer);
     return resized;
 }
 }

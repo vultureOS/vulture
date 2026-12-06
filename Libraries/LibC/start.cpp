@@ -14,6 +14,7 @@
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
 using Constructor = void (*)(int, char**, char**);
@@ -36,7 +37,7 @@ char** environ;
 
 void __stdio_flush_all();
 void __pthread_initialize();
-void __malloc_initialize(char** envp);
+bool __malloc_initialize(char** envp);
 void __libc_run_thread_exit_handlers();
 
 int* __error(void)
@@ -53,6 +54,34 @@ struct ExitHandler {
     void (*function)(void*);
     void* argument;
 };
+
+// `leaks --atExit` runs its command traced, with this set: the program stops as it ends, after its exit handlers, for
+// leaks to look at what it leaked (as a Mac's has libLeaksAtExit do). It's taken out of the environment, and only this
+// process stops: not what it forks, nor what it runs.
+constexpr char leaks_at_exit_variable[] = "__VULTURE_LEAKS_AT_EXIT=";
+pid_t s_stops_at_exit = 0;
+
+bool take_leaks_at_exit(char** envp)
+{
+    for (char** variable = envp; variable && *variable; ++variable) {
+        if (strncmp(*variable, leaks_at_exit_variable, sizeof(leaks_at_exit_variable) - 1) != 0)
+            continue;
+        for (char** rest = variable; *rest; ++rest)
+            rest[0] = rest[1];
+        return true;
+    }
+    return false;
+}
+
+// As a Mac's malloc says it, to standard error, when it's to keep where each block was asked for.
+void say_logging_stacks()
+{
+    char line[160];
+    int const length = snprintf(line, sizeof(line), "%s(%d) MallocStackLogging: recording malloc stacks using lite mode\n", getprogname(),
+        getpid());
+    if (length > 0)
+        (void)write(STDERR_FILENO, line, static_cast<size_t>(length) < sizeof(line) ? static_cast<size_t>(length) : sizeof(line) - 1);
+}
 
 ExitHandler s_exit_handlers[max_exit_handlers];
 int s_exit_handler_count = 0;
@@ -166,9 +195,13 @@ extern "C" void __libc_initialize(int argc, char** argv, char** envp)
 {
     __pthread_initialize();
     environ = envp;
-    __malloc_initialize(envp);
+    if (take_leaks_at_exit(envp))
+        s_stops_at_exit = getpid();
+    bool const logging_stacks = __malloc_initialize(envp);
     if (argc > 0 && argv && argv[0])
         setprogname(argv[0]);
+    if (logging_stacks)
+        say_logging_stacks();
 }
 
 __attribute__((section(".init_array.00001"), used)) static Constructor s_initialize = __libc_initialize;
@@ -245,6 +278,8 @@ void exit(int status)
             (*--destructor)();
     }
     __stdio_flush_all();
+    if (s_stops_at_exit && s_stops_at_exit == getpid())
+        raise(SIGSTOP);
     _exit(status);
 }
 

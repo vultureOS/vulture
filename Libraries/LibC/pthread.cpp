@@ -316,11 +316,12 @@ int pthread_create(pthread_t* result, pthread_attr_t const* attributes, void* (*
     auto const* image = System::thread_control_block()->image;
     size_t alignment = image->alignment < 16 ? 16 : image->alignment;
 
-    // Low to high: guard, stack, TLS block, record.
+    // Low to high: guard, stack, TLS block, record. All of it is the thread's stack to `leaks`, which looks through it from
+    // where the thread is up, so its thread_local variables are looked through too.
     size_t below = given_stack ? 0 : align_up(guard_size, page_size) + align_up(stack_size, page_size);
     size_t const storage = System::thread_storage_size(image->size);
     size_t total = align_up(below + alignment + storage + 16 + sizeof(vulture_pthread), page_size);
-    long mapped = System::syscall(Syscall::mmap, 0, total, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, static_cast<unsigned long>(-1), 0);
+    long mapped = System::syscall(Syscall::mmap, 0, total, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_STACK, static_cast<unsigned long>(-1), 0);
     if (mapped < 0)
         return EAGAIN;
     auto* mapping = reinterpret_cast<u8*>(mapped);
