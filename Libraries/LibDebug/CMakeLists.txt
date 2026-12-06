@@ -18,6 +18,7 @@ add_library(LibDebug STATIC
     LeaksFormat.cpp
     LineProgram.cpp
     Profile.cpp
+    ProfileAnalysis.cpp
     SampleReport.cpp)
 
 target_link_libraries(LibDebug PUBLIC LibELF LibJSON LibBase)

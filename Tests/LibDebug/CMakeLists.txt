@@ -19,3 +19,7 @@ add_test(NAME SampleReport COMMAND TestSampleReport)
 add_executable(TestLeaks TestLeaks.cpp)
 target_link_libraries(TestLeaks PRIVATE LibTest LibDebug LibBase)
 add_test(NAME Leaks COMMAND TestLeaks)
+
+add_executable(TestProfileAnalysis TestProfileAnalysis.cpp)
+target_link_libraries(TestProfileAnalysis PRIVATE LibTest LibDebug LibBase)
+add_test(NAME ProfileAnalysis COMMAND TestProfileAnalysis)
