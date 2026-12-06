@@ -5,13 +5,8 @@
  */
 
 #include "Common.h"
+#include "ProcessReport.h"
 #include <Kernel/API/POSIX/profile.h>
-#include <Kernel/API/POSIX/sysctl.h>
-#include <LibCore/File.h>
-#include <LibCore/SystemVersion.h>
-#include <LibDebug/Identity.h>
-#include <LibDebug/Profile.h>
-#include <LibDebug/SampleReport.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -21,7 +16,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
-#include <sys/sysctl.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
@@ -35,6 +29,8 @@
 
 extern char** environ;
 
+using namespace ProcessReport;
+
 namespace {
 
 constexpr int usual_duration_seconds = 10;
@@ -42,7 +38,6 @@ constexpr int usual_interval_milliseconds = 1;
 constexpr long longest_duration_seconds = 24 * 60 * 60;
 constexpr long longest_interval_milliseconds = 1000;
 constexpr size_t read_size = 64 * 1024;
-constexpr size_t largest_image = 256 * 1024 * 1024;
 // How often it looks for a process that's to appear, and at how much memory the one sampled is using.
 constexpr int check_milliseconds = 100;
 constexpr int usage_status = 64;
@@ -110,68 +105,6 @@ Optional<Options> parse_options(int argc, char** argv)
     return options;
 }
 
-Vector<vulture_process_info> all_processes()
-{
-    Vector<vulture_process_info> found;
-    size_t length = 0;
-    if (sysctlbyname("kern.proc.all", nullptr, &length, nullptr, 0) < 0)
-        return found;
-    // Room for some that start meanwhile.
-    length += 16 * sizeof(vulture_process_info);
-    Vector<vulture_process_info> room;
-    MUST(room.try_resize(length / sizeof(vulture_process_info)));
-    if (sysctlbyname("kern.proc.all", room.data(), &length, nullptr, 0) < 0)
-        return found;
-    for (size_t i = 0; i < length / sizeof(vulture_process_info); ++i) {
-        room[i].name[sizeof(room[i].name) - 1] = '\0';
-        found.append(room[i]);
-    }
-    return found;
-}
-
-Optional<vulture_process_info> process_with_pid(int pid)
-{
-    for (auto const& process : all_processes()) {
-        if (process.pid == pid)
-            return process;
-    }
-    return {};
-}
-
-enum class Found {
-    None,
-    One,
-    Several,
-};
-
-struct Target {
-    Found found { Found::None };
-    vulture_process_info process {};
-};
-
-// By its pid, or a part of its name: the one with exactly that name, if there's more than one.
-Target find_target(char const* target)
-{
-    char* end = nullptr;
-    long const pid = strtol(target, &end, 10);
-    if (*target && !*end) {
-        auto const process = process_with_pid(static_cast<int>(pid));
-        return process.has_value() ? Target { Found::One, process.value() } : Target {};
-    }
-    Target result;
-    size_t matches = 0;
-    for (auto const& process : all_processes()) {
-        if (process.pid == getpid() || !strstr(process.name, target))
-            continue;
-        if (strcmp(process.name, target) == 0)
-            return { Found::One, process };
-        result.process = process;
-        ++matches;
-    }
-    result.found = matches == 0 ? Found::None : matches == 1 ? Found::One : Found::Several;
-    return result;
-}
-
 void sleep_milliseconds(int milliseconds)
 {
     timespec const time { milliseconds / 1000, static_cast<long>(milliseconds % 1000) * 1000000 };
@@ -198,19 +131,6 @@ u64 milliseconds_now()
     timespec now {};
     clock_gettime(CLOCK_MONOTONIC, &now);
     return static_cast<u64>(now.tv_sec) * 1000 + static_cast<u64>(now.tv_nsec) / 1000000;
-}
-
-// "2026-12-05 13:45:09.123 +0530".
-String format_time(time_t seconds, long milliseconds)
-{
-    tm local {};
-    localtime_r(&seconds, &local);
-    long const offset = local.tm_gmtoff / 60;
-    long const size = offset < 0 ? -offset : offset;
-    StringBuilder out;
-    out.appendff("{}-{:02}-{:02} {:02}:{:02}:{:02}.{:03} {}{:02}{:02}", local.tm_year + 1900, local.tm_mon + 1, local.tm_mday, local.tm_hour,
-        local.tm_min, local.tm_sec, milliseconds, offset < 0 ? "-"_sv : "+"_sv, size / 60, size % 60);
-    return MUST(String::from_view(out.view()));
 }
 
 // The records until the time's up, the process ends, or Control-C; and the most memory it was seen using.
@@ -246,70 +166,6 @@ ErrorOr<void> gather(int fd, Debug::ProfileReader& reader, Options const& option
         if (count > 0)
             TRY(reader.add(buffer.span().slice(0, static_cast<size_t>(count))));
     }
-}
-
-Optional<Vector<u8>> read_image(StringView path)
-{
-    auto bytes = Core::read_file(path, largest_image);
-    if (bytes.is_error())
-        return {};
-    return bytes.release_value();
-}
-
-struct Described {
-    Debug::SampleHeader header;
-    Vector<Debug::SampleImage> images;
-};
-
-Vector<Debug::SampleImage> images_of(Debug::ProfileSymbolizer const& symbolizer, Debug::Profile const& profile,
-    Optional<Debug::BundleIdentity> const& identity, u64& load_address)
-{
-    Vector<Debug::SampleImage> images;
-    for (auto const& range : symbolizer.image_ranges()) {
-        Debug::SampleImage image { range.start, range.end, MUST(String::from_view(range.name)), {}, MUST(String::from_view(range.path)) };
-        if (range.path == profile.path.view()) {
-            load_address = range.start;
-            if (identity.has_value() && !identity->identifier.is_empty()) {
-                image.name = MUST(String::from_view(identity->identifier.view()));
-                image.version = MUST(String::from_view(identity->version.view()));
-            }
-        }
-        images.append(move(image));
-    }
-    return images;
-}
-
-ErrorOr<Debug::SampleHeader> header_for(vulture_process_info const& process, Debug::Profile const& profile,
-    Optional<Debug::BundleIdentity> const& identity, Options const& options)
-{
-    Debug::SampleHeader header;
-    auto const name = profile.path.is_empty() ? StringView(process.name) : profile.name();
-    header.process = TRY(String::from_view(name));
-    header.pid = process.pid;
-    header.path = TRY(String::from_view(profile.path.is_empty() ? "???"_sv : profile.path.view()));
-    bool const has_identifier = identity.has_value() && !identity->identifier.is_empty();
-    header.identifier = TRY(String::from_view(has_identifier ? identity->identifier.view() : name));
-    if (identity.has_value() && !identity->version.is_empty()) {
-        StringBuilder version;
-        version.appendff("{} ({})", identity->version.view(), identity->build.view());
-        header.version = TRY(String::from_view(version.view()));
-    }
-#if defined(__aarch64__)
-    header.code_type = TRY(String::from_view("ARM64"_sv));
-#else
-    header.code_type = TRY(String::from_view("X86-64"_sv));
-#endif
-    header.platform = TRY(String::from_view("vultureOS"_sv));
-    header.parent_pid = process.ppid;
-    if (auto const parent = process_with_pid(process.ppid); parent.has_value())
-        header.parent = TRY(String::from_view(StringView(parent->name)));
-    header.launch_time = format_time(static_cast<time_t>(process.start_time), 0);
-    auto const system = TRY(Core::system_version());
-    StringBuilder os;
-    os.appendff("{} ({})", system.train.view(), system.build.view());
-    header.os_version = TRY(String::from_view(os.view()));
-    header.interval_milliseconds = static_cast<u32>(options.interval_milliseconds);
-    return header;
 }
 
 // /tmp/NAME_2026-12-05_134509_AbCd.sample.txt.
@@ -427,7 +283,8 @@ ErrorOr<String> analyse(vulture_process_info const& process, Debug::Profile cons
 {
     auto const identity = Debug::bundle_identity(profile.path.view(), [](StringView path) { return read_image(path); });
     Debug::ProfileSymbolizer symbolizer(profile, [](StringView path) { return read_image(path); });
-    auto header = TRY(header_for(process, profile, identity, options));
+    auto header = TRY(header_for(process, profile, identity));
+    header.interval_milliseconds = static_cast<u32>(options.interval_milliseconds);
     header.date_time = move(date_time);
     header.footprint_bytes = footprint;
     header.peak_footprint_bytes = peak;

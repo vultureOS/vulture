@@ -24,7 +24,7 @@ struct SampleHeader {
     String path;
     u64 load_address { 0 };
     String identifier;
-    // "1.19 (377)", or "???".
+    // "1.19 (377)"; empty, "0".
     String version;
     String code_type;
     String platform;
@@ -44,7 +44,7 @@ struct SampleImage {
     // Past its last byte.
     u64 end { 0 };
     String name;
-    // Empty: "*".
+    // Empty: "0".
     String version;
     String path;
 };
@@ -61,5 +61,16 @@ ErrorOr<String> format_sample_report(SampleHeader const&, Profile const&, Vector
 
 // "31.2M": memory, as the report's footprint says it.
 ErrorOr<String> format_footprint(u64 bytes);
+
+// Who was looked at, from "Process:" to the "----" and the blank line after it, as sample and leaks begin their reports
+// (sample with a line of its own first); `analysis_tool` is the tool's path.
+void append_process_header(StringBuilder&, SampleHeader const&, StringView analysis_tool);
+
+// "Binary Images:" and a line for each, as a Mac's say them but without UUIDs: a '+' before the name of one that isn't
+// the system's.
+void append_binary_images(StringBuilder&, Vector<SampleImage> const&);
+
+// From one of the system's own directories.
+bool is_system_image(StringView path);
 
 }

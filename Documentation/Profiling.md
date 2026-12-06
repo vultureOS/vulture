@@ -123,7 +123,7 @@ Sort by top of stack, same collapsed (when >= 5):
 ...
 
 Binary Images:
-        0x53fa135000 -       0x53fa138017  profilee (*) /usr/tests/profilee
+        0x53fa135000 -       0x53fa138017 +profilee (0) /usr/tests/profilee
 ...
 ```
 

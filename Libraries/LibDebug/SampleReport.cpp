@@ -273,48 +273,6 @@ void append_footprint_field(StringBuilder& out, StringView name, u64 bytes)
     out.appendff("{:<28}{}\n", name, MUST(format_footprint(bytes)).view());
 }
 
-void append_header(StringBuilder& out, SampleHeader const& header)
-{
-    out.appendff("Analysis of sampling {} (pid {}) every {} millisecond{}\n", header.process.view(), header.pid, header.interval_milliseconds,
-        header.interval_milliseconds == 1 ? ""_sv : "s"_sv);
-    StringBuilder line;
-    line.appendff("{} [{}]", header.process.view(), header.pid);
-    append_field(out, "Process:"_sv, line.view());
-    append_field(out, "Path:"_sv, header.path.view());
-    StringBuilder load;
-    load.appendff("{:#x}", header.load_address);
-    append_field(out, "Load Address:"_sv, load.view());
-    append_field(out, "Identifier:"_sv, header.identifier.view());
-    append_field(out, "Version:"_sv, header.version.is_empty() ? "???"_sv : header.version.view());
-    append_field(out, "Code Type:"_sv, header.code_type.view());
-    append_field(out, "Platform:"_sv, header.platform.view());
-    StringBuilder parent;
-    parent.appendff("{} [{}]", header.parent.is_empty() ? "???"_sv : header.parent.view(), header.parent_pid);
-    append_field(out, "Parent Process:"_sv, parent.view());
-    append_field(out, "Target Type:"_sv, "live task"_sv);
-    out.append('\n');
-    append_field(out, "Date/Time:"_sv, header.date_time.view());
-    append_field(out, "Launch Time:"_sv, header.launch_time.view());
-    append_field(out, "OS Version:"_sv, header.os_version.view());
-    append_field(out, "Report Version:"_sv, "7"_sv);
-    append_field(out, "Analysis Tool:"_sv, "/usr/bin/sample"_sv);
-    out.append('\n');
-    append_footprint_field(out, "Physical footprint:"_sv, header.footprint_bytes);
-    append_footprint_field(out, "Physical footprint (peak):"_sv, header.peak_footprint_bytes);
-    out.appendff("{:<28}{}\n", "Idle exit:"_sv, "untracked"_sv);
-    out.append("----\n\n"_sv);
-}
-
-void append_images(StringBuilder& out, Vector<SampleImage> const& images)
-{
-    out.append("Binary Images:\n"_sv);
-    for (auto const& image : images) {
-        u64 const last = image.end > image.start ? image.end - 1 : image.start;
-        out.appendff("{:#18x} - {:#18x}  {} ({}) {}\n", image.start, last, image.name.view(),
-            image.version.is_empty() ? "*"_sv : image.version.view(), image.path.view());
-    }
-}
-
 }
 
 ErrorOr<String> format_footprint(u64 bytes)
@@ -341,12 +299,65 @@ ErrorOr<String> format_sample_report(SampleHeader const& header, Profile const& 
     Builder builder(profile, symbolize, options);
     TRY(builder.add_samples());
     StringBuilder out;
-    append_header(out, header);
+    out.appendff("Analysis of sampling {} (pid {}) every {} millisecond{}\n", header.process.view(), header.pid, header.interval_milliseconds,
+        header.interval_milliseconds == 1 ? ""_sv : "s"_sv);
+    append_process_header(out, header, "/usr/bin/sample"_sv);
     builder.append_call_graph(out);
     TRY(builder.append_in_stack(out));
     TRY(builder.append_top_of_stack(out));
-    append_images(out, images);
+    append_binary_images(out, images);
     return String::from_view(out.view());
+}
+
+void append_process_header(StringBuilder& out, SampleHeader const& header, StringView analysis_tool)
+{
+    StringBuilder line;
+    line.appendff("{} [{}]", header.process.view(), header.pid);
+    append_field(out, "Process:"_sv, line.view());
+    append_field(out, "Path:"_sv, header.path.view());
+    StringBuilder load;
+    load.appendff("{:#x}", header.load_address);
+    append_field(out, "Load Address:"_sv, load.view());
+    append_field(out, "Identifier:"_sv, header.identifier.view());
+    append_field(out, "Version:"_sv, header.version.is_empty() ? "0"_sv : header.version.view());
+    append_field(out, "Code Type:"_sv, header.code_type.view());
+    append_field(out, "Platform:"_sv, header.platform.view());
+    StringBuilder parent;
+    parent.appendff("{} [{}]", header.parent.is_empty() ? "???"_sv : header.parent.view(), header.parent_pid);
+    append_field(out, "Parent Process:"_sv, parent.view());
+    append_field(out, "Target Type:"_sv, "live task"_sv);
+    out.append('\n');
+    append_field(out, "Date/Time:"_sv, header.date_time.view());
+    append_field(out, "Launch Time:"_sv, header.launch_time.view());
+    append_field(out, "OS Version:"_sv, header.os_version.view());
+    append_field(out, "Report Version:"_sv, "7"_sv);
+    append_field(out, "Analysis Tool:"_sv, analysis_tool);
+    out.append('\n');
+    append_footprint_field(out, "Physical footprint:"_sv, header.footprint_bytes);
+    append_footprint_field(out, "Physical footprint (peak):"_sv, header.peak_footprint_bytes);
+    out.appendff("{:<28}{}\n", "Idle exit:"_sv, "untracked"_sv);
+    out.append("----\n\n"_sv);
+}
+
+bool is_system_image(StringView path)
+{
+    static constexpr StringView system_directories[] = { "/System/"_sv, "/usr/lib/"_sv, "/usr/bin/"_sv, "/usr/sbin/"_sv,
+        "/usr/libexec/"_sv, "/bin/"_sv, "/sbin/"_sv, "/Applications/"_sv };
+    for (auto const directory : system_directories) {
+        if (path.starts_with(directory))
+            return true;
+    }
+    return false;
+}
+
+void append_binary_images(StringBuilder& out, Vector<SampleImage> const& images)
+{
+    out.append("Binary Images:\n"_sv);
+    for (auto const& image : images) {
+        u64 const last = image.end > image.start ? image.end - 1 : image.start;
+        out.appendff("{:#18x} - {:#18x} {}{} ({}) {}\n", image.start, last, is_system_image(image.path.view()) ? ' ' : '+',
+            image.name.view(), image.version.is_empty() ? "0"_sv : image.version.view(), image.path.view());
+    }
 }
 
 }

@@ -222,7 +222,28 @@ TEST_CASE(the_images_end_it)
     auto const written = report();
     EXPECT(written.view().ends_with("Binary Images:\n"
                                     "            0x1000 -             0x2fff  com.vulture.hello (1.0) /Applications/Hello.app/Contents/MacOS/hello\n"
-                                    "            0x7000 -             0x77ff  dyld (*) /usr/lib/dyld\n"_sv));
+                                    "            0x7000 -             0x77ff  dyld (0) /usr/lib/dyld\n"_sv));
+}
+
+TEST_CASE(what_is_not_the_systems_is_marked_and_no_version_is_0)
+{
+    Vector<Debug::SampleImage> images;
+    MUST(images.try_append({ 0x400000, 0x401650, text("leaker"_sv), {}, text("/usr/tests/leaker"_sv) }));
+    MUST(images.try_append({ 0x7000, 0x7800, text("libSystem.B.dylib"_sv), {}, text("/usr/lib/libSystem.B.dylib"_sv) }));
+    StringBuilder out;
+    Debug::append_binary_images(out, images);
+    EXPECT_EQ(out.view(), "Binary Images:\n"
+                          "          0x400000 -           0x40164f +leaker (0) /usr/tests/leaker\n"
+                          "            0x7000 -             0x77ff  libSystem.B.dylib (0) /usr/lib/libSystem.B.dylib\n"_sv);
+
+    auto unversioned = header();
+    unversioned.version = {};
+    StringBuilder header_out;
+    Debug::append_process_header(header_out, unversioned, "/usr/bin/leaks"_sv);
+    EXPECT(header_out.view().starts_with("Process:         hello [42]\n"_sv));
+    EXPECT(contains(header_out.view(), "\nVersion:         0\n"_sv));
+    EXPECT(contains(header_out.view(), "\nAnalysis Tool:   /usr/bin/leaks\n"_sv));
+    EXPECT(header_out.view().ends_with("Idle exit:                  untracked\n----\n\n"_sv));
 }
 
 TEST_CASE(footprints_are_said_as_a_mac_says_them)

@@ -320,7 +320,7 @@ void check_sample_report(char const* report, pid_t pid)
     snprintf(expected, sizeof(expected),
         "Analysis of sampling profilee (pid %d) every 1 millisecond\nProcess:         profilee [%d]\nPath:            /usr/tests/profilee\n", pid, pid);
     CHECK(strncmp(report, expected, strlen(expected)) == 0);
-    CHECK(contains(report, "\nIdentifier:      profilee\nVersion:         ???\n"));
+    CHECK(contains(report, "\nIdentifier:      profilee\nVersion:         0\n"));
 #if defined(__aarch64__)
     CHECK(contains(report, "\nCode Type:       ARM64\nPlatform:        vultureOS\n"));
 #else
@@ -342,7 +342,7 @@ void check_sample_report(char const* report, pid_t pid)
     CHECK(images != nullptr && images > tops);
     char const* spinning = strstr(tops, "\n        spin_here  (in profilee)        ");
     CHECK(spinning != nullptr && spinning < images);
-    CHECK(contains(report, " profilee (*) /usr/tests/profilee\n"));
+    CHECK(contains(report, " +profilee (0) /usr/tests/profilee\n"));
 }
 
 void sample_says_what_a_mac_would()
