@@ -646,6 +646,15 @@ Added as each milestone finishes. The first roadmap's are in [Roadmap 1](Roadmap
   waiting in `read` was seen in `thread_entry`). Everything keeps one, from its first instruction, now.
 - **Threads have names in the kernel.** `pthread_setname_np` tells it, and exec names the thread after the program, so a
   profile, and `sample`, say which thread is which.
+- **`leaks`, as a Mac's.** It stops a process, reads its memory and registers (`VULTURE_PT_REGIONS`,
+  `VULTURE_PT_THREADS`), and lets it go: what malloc gave out that nothing reachable points to is said in a Mac's trees
+  (`ROOT LEAK`, `ROOT CYCLE`, `CYCLE BACK TO`, `<< TOTAL >>`, "1.50K"), and with `MallocStackLogging`, under where each
+  was asked for, by function, file and line. `--atExit`, `-q`, `--nostacks`, `--nosources`, its statuses and its
+  messages are a Mac's. `mmap` keeps a Mac's `VM_MAKE_TAG` tags, so malloc's chunks, its stack log and every stack say
+  what they are. `/usr/tests/leaks` finds exactly what `/usr/tests/leaker` leaked.
+- **`sample` said "???" where a Mac says 0.** Measured again beside a Mac's `leaks`: an unversioned program's `Version:`
+  is `0`, and an image that isn't the system's has a `+` before its name, `+profilee (0)`. Both tools say so now, from
+  the same code.
 
 ### M28 (so far)
 

@@ -36,6 +36,7 @@ vulture_add_program(pkg SOURCES bin/pkg.cpp DESTINATION usr/bin LIBRARIES LibPac
 # The debugger: lldb's commands, over ptrace, with what LibDebug reads of a program's DWARF.
 vulture_add_program(vdb SOURCES bin/vdb.cpp DESTINATION usr/bin LIBRARIES LibDebug)
 vulture_add_program(sample SOURCES bin/sample.cpp bin/ProcessReport.cpp DESTINATION usr/bin LIBRARIES LibDebug LibCore)
+vulture_add_program(leaks SOURCES bin/leaks.cpp bin/ProcessReport.cpp DESTINATION usr/bin LIBRARIES LibDebug LibCore)
 vulture_add_program(shasum SOURCES bin/shasum.cpp DESTINATION usr/bin LIBRARIES LibCrypto)
 
 # vulture_add_tool(<name> <directory> [<other names> <directory>]...):

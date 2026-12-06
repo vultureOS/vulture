@@ -56,6 +56,7 @@ Test const s_tests[] = {
     { "/usr/tests/debugger", 0, 0 },
     { "/usr/tests/crashreport", 0, 0 },
     { "/usr/tests/profile", 0, 0 },
+    { "/usr/tests/leaks", 0, 0 },
     { "/usr/tests/priority", 0, 0 },
     { "/usr/tests/plugins", 0, 0 },
     { "/usr/tests/many-files", 0, 0 },

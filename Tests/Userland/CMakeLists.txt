@@ -51,6 +51,7 @@ set(tests
     privacy
     process-info
     profile
+    leaks
     sandbox
     segfault
     services
@@ -103,6 +104,11 @@ vulture_add_program(test-profilee SOURCES profilee.cpp DESTINATION usr/tests LIB
 set_target_properties(test-profilee PROPERTIES OUTPUT_NAME profilee)
 target_compile_options(test-profilee PRIVATE -O0)
 vulture_add_debug_symbols(test-profilee usr/tests)
+# What /usr/tests/leaks looks at: unoptimized, with its DWARF in a .dSYM beside it.
+vulture_add_program(test-leaker SOURCES leaker.cpp DESTINATION usr/tests)
+set_target_properties(test-leaker PROPERTIES OUTPUT_NAME leaker)
+target_compile_options(test-leaker PRIVATE -O0)
+vulture_add_debug_symbols(test-leaker usr/tests)
 # An application that crashes, for the window that says so (Tests/UI/Milestones/m29-crashes.chat).
 vulture_add_application(Crasher
     SOURCES CrasherApp/main.cpp

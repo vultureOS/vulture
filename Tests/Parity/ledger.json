@@ -4815,8 +4815,7 @@
                 },
                 {
                     "feature": "sample and leaks",
-                    "claim": "partial",
-                    "missing": "leaks",
+                    "claim": "present",
                     "milestone": "M29",
                     "proof": [
                         {
@@ -4826,6 +4825,14 @@
                         {
                             "suite": "test-host",
                             "output": "SampleReport"
+                        },
+                        {
+                            "suite": "test-userland",
+                            "output": "leaks: PASS"
+                        },
+                        {
+                            "suite": "test-host",
+                            "output": "Leaks"
                         }
                     ]
                 },

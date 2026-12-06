@@ -1,8 +1,8 @@
 # Profiling
 
 What a running process is doing, as a Mac's tools say it: the kernel watches it and says where its threads are, what it
-marks with signposts and what it allocates; `sample` writes each thread's call graph; Profiler (to come) shows it all on
-a timeline.
+marks with signposts and what it allocates; `sample` writes each thread's call graph; `leaks` finds the memory it's lost
+track of; Profiler (to come) shows it all on a timeline.
 
 ```
   process ──► kernel ──► /dev/profile ──► LibDebug (ProfileReader, ProfileSymbolizer) ──► sample ──► /tmp/NAME_DATE_XXXX.sample.txt
@@ -142,6 +142,98 @@ The messages are a Mac's: "sample cannot find any existing process you have acce
 running with \`sudo\`." and "sample cannot examine process PID (NAME) for unknown reasons, even though it appears to
 exist; try running with \`sudo\`."
 
+## `leaks`
+
+`leaks [-q] [--nostacks] [--nosources] pid|partial-name`, or `leaks [options] --atExit -- command [arguments]`
+(`Utilities/bin/leaks.cpp`), finds the blocks malloc gave a process that nothing it can still reach points to, and
+says them as a Mac's leaks does (measured on macOS 26.4):
+
+```
+Process:         leaker [3]
+...
+Analysis Tool:   /usr/bin/leaks
+...
+----
+
+leaks Report Version: 4.0
+Process 3: 10 nodes malloced for 21 KB
+Process 3: 7 leaks for 21072 total leaked bytes.
+
+    7 (20.6K) << TOTAL >>
+      1 (20.0K) ROOT LEAK: 0x106d19f13010 [20464]
+      1 (240 bytes) ROOT LEAK: 0x106d19f02e10 [240]
+
+      2 (224 bytes) ROOT CYCLE: 0x106d19f12f10 [112]
+         1 (112 bytes) ROOT CYCLE: 0x106d19f12f90 [112]
+            CYCLE BACK TO 0x106d19f12f10 [112]
+
+      3 (144 bytes) ROOT LEAK: 0x106d19ef2f50 [48]
+         2 (96 bytes) 0x106d19ef2f10 [48]
+            1 (48 bytes) 0x106d19ef2ed0 [48]
+
+```
+
+How it looks:
+
+- **What's malloc's.** `mmap` takes a Mac's `VM_MAKE_TAG(VM_MEMORY_*)` in its descriptor for anonymous memory
+  (`<mach/vm_statistics.h>`), and the kernel keeps it with the region; a stack (`MAP_STACK`, and the main thread's) is
+  `VM_MEMORY_STACK`. malloc tags its 64 KiB chunks `MALLOC_TINY` (blocks up to 1 KiB) or `MALLOC_SMALL`, and a large
+  block's mapping `MALLOC_LARGE`; every block has a header (`Libraries/LibC/malloc_layout.h`), so the blocks out are
+  found by reading the chunks.
+- **What's still reached.** The process is stopped (`PT_ATTACH`), and `VULTURE_PT_REGIONS` and `VULTURE_PT_THREADS`
+  say its memory and each thread's registers. Everything readable and writable that isn't malloc's or shared is looked
+  through for anything that could point into a block (its start or anywhere in it): data, other memory, each stack
+  from just below where its thread is (a thread's stack mapping holds its thread-local storage too); so are the
+  registers, and each block found so. A stack no thread is in is left out.
+- **What's left.** Leaked blocks no other leaked block points to are root leaks; leaked blocks that only point to each
+  other, a root cycle (its tree starts at its lowest block, and every block of it says `ROOT CYCLE:`). Under each is
+  what's found through it first, and `CYCLE BACK TO` where it points to a block on its way down. A tree's count and
+  size are its and all under it; the trees go the most bytes first, under `<< TOTAL >>` if there's more than one, and
+  a tree of more than one block has a blank line either side. Sizes are bytes up to 1023, then three figures:
+  `1.50K`, `20.6K`, `208K`, `2.39M`. `Debug::find_leaks` and `Debug::format_leaks` (`Libraries/LibDebug/Leaks.h`).
+- **Where each was asked for.** With `MallocStackLogging=1`, malloc keeps, in one mapping of its own
+  (`VM_MEMORY_ANALYSIS_TOOL`, which isn't looked through for pointers), where each block that's out was asked for: a
+  table by address, of the return addresses from malloc's own out (a Mac's "lite" mode), forgotten when the block's
+  freed. Then the report says `leaks Report Version: 4.0, multi-line stacks`, and the trees are in sets by where
+  their first block came from, each under its stack:
+
+```
+STACK OF 1 INSTANCE OF 'ROOT LEAK: <malloc in make_list>':
+3   libSystem.B.dylib                     0x1066a04a12bc thread_entry + 108
+2   leaker                                0x79f52492e8 leak_things + 44  leaker.cpp:96
+1   leaker                                0x79f524905c make_list + 28  leaker.cpp:52
+0   libSystem.B.dylib                     0x1066a049b31c malloc + 52
+====
+    3 (144 bytes) ROOT LEAK: <malloc in make_list 0x1066a055df50> [48]
+       2 (96 bytes) <malloc in make_list 0x1066a055df10> [48]
+          1 (48 bytes) <malloc in make_list 0x1066a055ded0> [48]
+
+
+
+Binary Images:
+      0x79f5248000 -       0x79f524b018 +leaker (0) /usr/tests/leaker
+```
+
+  The images are read as `sample` reads them, from what `/dev/profile` says first of a process. A program started
+  with `MallocStackLogging` says so on its standard error, as a Mac's does: "leaker(13) MallocStackLogging: recording
+  malloc stacks using lite mode".
+- **`--atExit`.** The command runs traced (`PT_TRACE_ME`) with `__VULTURE_LEAKS_AT_EXIT` in its environment, which
+  LibC takes out at once and remembers: as that process (not what it forks, nor what it runs) ends, after its exit
+  handlers and with its output written, it stops itself for leaks, which looks and lets it end.
+
+`-q` leaves out the header and the images; `--nostacks` the stacks, as if there were none; `--nosources` each frame's
+file and line. Other options a Mac's takes are let be. The status is 0 if nothing was leaked, 1 if something was, and
+255 if it couldn't look, with a Mac's messages: "leaks[PID]: leaks cannot find any existing process you have access to
+which has a name like 'NAME'; try running with \`sudo\`." (a name that's more than one process's too), "...cannot
+examine process 999 (with name like '999') because it no longer appears to be running.", "...cannot examine process 1
+(vlaunchd) because you do not have appropriate privileges to examine it; try running with \`sudo\`.", each followed by
+"leaks[PID]: [fatal] mach port for process 0 not valid"; and "[fatal] Unable to launch --atExit command 'COMMAND':
+REASON".
+
+Not as a Mac's yet: there are no memory graph files, and none of the options about them, about Objective-C or Swift
+types (`--groupByType`, `--referenceTree`, `--traceTree`), or `-e`; a block's contents aren't described; images have no
+UUIDs.
+
 ## Tests
 
 `Tests/LibDebug/TestSampleReport.cpp` (on the host) reads records as the kernel writes them, and checks a report's
@@ -149,3 +241,11 @@ every column. `/usr/tests/profile` profiles `/usr/tests/profilee` (unoptimized, 
 it running are in `spin_here`, called from `main`, at a line in profilee.cpp; its "waiter" thread is seen waiting, in
 `waiter`; its three signposts and its allocations by `allocate_here` (the freed ones freed) are there; who may look,
 and how often, is checked; and `sample` writes what a Mac's would of it, by pid and by name.
+
+`Tests/LibDebug/TestLeaks.cpp` (on the host) checks the trees against one a Mac's leaks wrote, cycles, lone leaks,
+sizes, the sets by stack, malloc's chunks and stack log, and a list and a cycle of 100,000 blocks. `/usr/tests/leaks`
+looks at `/usr/tests/leaker`, which leaks a list of three blocks, a cycle of two, a lone block and a large one from a
+thread that's ended, and keeps three, one only through a pointer into its middle: `leaks` finds exactly the seven, by
+pid and by name, word for word, and the process goes on; with `MallocStackLogging` and `--atExit`, each set is under
+the right function and line, outermost first; `--nostacks`, `--nosources`, `-q`, a process that leaked nothing, and
+the messages.

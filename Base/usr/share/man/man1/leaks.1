@@ -1,0 +1,68 @@
+.\" Copyright (c) 2022-2026, Krisna Pranav
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.TH LEAKS 1 "December 2026" "vultureOS" "General Commands Manual"
+.SH NAME
+leaks \- search a process's memory for leaked blocks
+.SH SYNOPSIS
+.B leaks
+[\fB\-q\fR] [\fB\-\-nostacks\fR] [\fB\-\-nosources\fR]
+.I pid
+|
+.I partial-process-name
+.br
+.B leaks
+[\fIoptions\fR]
+.B \-\-atExit \-\-
+.I command
+[\fIargument\fR ...]
+.SH DESCRIPTION
+.B leaks
+stops a process for a moment, reads its memory and its threads' registers, and lets it go on. A block malloc gave
+the process is leaked if nothing the process can still reach points to it: its data, its stacks from where each
+thread is, its other memory, its registers, or a block that's reached. A pointer to anywhere in a block counts, not
+only to its start.
+.PP
+Each leaked block that no other leaked block points to is a root leak; blocks that only point to each other are a
+root cycle. Under each is what's found through it, a level further in for each block on the way, and its count and
+size: how many blocks, and how much, it and all under it hold. Where there's more than one tree, a
+.B << TOTAL >>
+line heads them, and the most bytes come first.
+.PP
+If the process was started with
+.B MallocStackLogging=1
+in its environment, malloc keeps where each block it gave out was asked for, and each tree is shown under that stack,
+outermost frame first, with the function, file and line its debugging symbols say; the images the process had loaded
+come last.
+.PP
+A process can be looked at by the person it runs as, unless it has more rights than they do or has said no one may
+look at it, and by root.
+.SH OPTIONS
+.TP
+.BR \-q ", " \-\-quiet
+Leave out the header that says which process it is, and the images.
+.TP
+.B \-\-nostacks
+Don't show where blocks were asked for, even if malloc kept it.
+.TP
+.B \-\-nosources
+Don't show the file and line of each frame.
+.TP
+.BR \-\-atExit " " \-\- " " \fIcommand\fR
+Run the command, and look at it as it ends: after its exit handlers have run, before it's gone. This is the last
+option; what follows is the command and its arguments.
+.TP
+.BR \-h ", " \-\-help
+Say how it's used.
+.PP
+Other options a Mac's
+.B leaks
+takes are let be.
+.SH EXIT STATUS
+0 if nothing was leaked, 1 if something was, and 255 if the process couldn't be looked at.
+.SH EXAMPLES
+.nf
+$ MallocStackLogging=1 leaks \-\-atExit \-\- ./program
+$ leaks \-q Finder
+.fi
+.SH SEE ALSO
+sample(1), vdb(1)
