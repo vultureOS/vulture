@@ -15,3 +15,7 @@ add_test(NAME CrashReport COMMAND TestCrashReport)
 add_executable(TestSampleReport TestSampleReport.cpp)
 target_link_libraries(TestSampleReport PRIVATE LibTest LibDebug LibBase)
 add_test(NAME SampleReport COMMAND TestSampleReport)
+
+add_executable(TestLeaks TestLeaks.cpp)
+target_link_libraries(TestLeaks PRIVATE LibTest LibDebug LibBase)
+add_test(NAME Leaks COMMAND TestLeaks)

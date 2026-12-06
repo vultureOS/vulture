@@ -4,8 +4,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 
-# What a program's DWARF says of it: functions, lines, types and where variables are; crash reports; and profiles, with
-# what `sample` writes of them.
+# What a program's DWARF says of it: functions, lines, types and where variables are; crash reports; profiles, with
+# what `sample` writes of them; and what `leaks` finds in a process's memory.
 add_library(LibDebug STATIC
     CrashReport.cpp
     CrashReportFormat.cpp
@@ -14,6 +14,8 @@ add_library(LibDebug STATIC
     DebugInfo.cpp
     Identity.cpp
     Expression.cpp
+    Leaks.cpp
+    LeaksFormat.cpp
     LineProgram.cpp
     Profile.cpp
     SampleReport.cpp)
